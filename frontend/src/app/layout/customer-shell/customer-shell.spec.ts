@@ -38,6 +38,7 @@ describe('CustomerShell', () => {
         provideRouter([
           { path: 'app/dashboard', component: EmptyPage },
           { path: 'app/accounts/:id', component: EmptyPage },
+          { path: 'app/transfer', component: EmptyPage },
           { path: 'app/atm', component: EmptyPage },
           { path: 'app/atm-history', component: EmptyPage },
           { path: 'app/profile', component: EmptyPage },
@@ -52,6 +53,7 @@ describe('CustomerShell', () => {
 
     expect(links(el, '.links')).toEqual([
       ['home Home', 'page'],
+      ['swap_horiz Transfer', null],
       ['local_atm ATM', null],
     ]);
   });
@@ -63,9 +65,9 @@ describe('CustomerShell', () => {
   });
 
   it('ignores the query and fragment of the URL', async () => {
-    const el = await render('/app/atm?tab=withdraw#amount');
+    const el = await render('/app/transfer?from=42&own=true#amount');
 
-    expect(links(el, '.links')[1][1]).toBe('page');
+    expect(links(el, '.links')[1]).toEqual(['swap_horiz Transfer', 'page']);
   });
 
   it('does not take a longer path with the same start as its own', async () => {
@@ -79,6 +81,7 @@ describe('CustomerShell', () => {
 
     expect(links(el, '.tabs')).toEqual([
       ['home Home', null],
+      ['swap_horiz Transfer', null],
       ['local_atm ATM', null],
       ['person Profile', 'page'],
     ]);

@@ -7,7 +7,7 @@
           <span class="label" id="account-label">{{ texts().accountLabel }}</span>
           <!-- Still a real select for the keyboard, it only looks like a small account card. -->
           <mat-select
-            class="picker account-picker"
+            class="account-picker"
             formControlName="accountId"
             aria-labelledby="account-label"
             panelClass="account-panel"
@@ -22,7 +22,7 @@
             </mat-select-trigger>
             @for (a of accounts(); track a.id) {
               <mat-option [value]="a.id" [disabled]="a.status !== 'ACTIVE'">
-                <span class="option">
+                <span class="account-option">
                   <span class="option-name">{{ a.name }}</span>
                   <span class="option-balance">{{ a.balance | money: a.currency }}</span>
                   <span class="option-iban">

@@ -8,7 +8,7 @@
     @if (hasActive()) {
       <!-- A switch, not tabs: it is one choice, and each side starts from an empty form. -->
       <mat-button-toggle-group
-        class="mode"
+        class="hero-toggle"
         aria-label="Operation"
         [value]="kind()"
         (change)="kind.set($event.value)"

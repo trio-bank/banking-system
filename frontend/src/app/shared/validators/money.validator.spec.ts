@@ -1,5 +1,11 @@
 import { FormControl } from '@angular/forms';
-import { checkAmount, moneyValidator, normalizeAmount } from './money.validator';
+import {
+  checkAmount,
+  fromGrosze,
+  grosze,
+  moneyValidator,
+  normalizeAmount,
+} from './money.validator';
 
 // Rules BR-10 and BR-19 from docs/02-requirements.md
 describe('moneyValidator', () => {
@@ -69,5 +75,20 @@ describe('moneyValidator', () => {
     it('returns the error code under the "money" key', () => {
       expect(moneyValidator()(new FormControl('10.001'))).toEqual({ money: 'TOO_MANY_DECIMALS' });
     });
+  });
+});
+
+describe('grosze', () => {
+  it.each([
+    ['10220.51', 1022051],
+    ['0.10', 10],
+    ['0.29', 29], // 0.29 * 100 = 28.999… in JS, so it is rounded
+  ])('%s → %i', (amount, value) => {
+    expect(grosze(amount)).toBe(value);
+    expect(fromGrosze(value)).toBe(amount);
+  });
+
+  it('a negative value keeps its sign', () => {
+    expect(fromGrosze(-150)).toBe('-1.50');
   });
 });

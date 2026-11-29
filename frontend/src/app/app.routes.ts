@@ -56,6 +56,12 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'transfer',
+        title: 'Transfer · Trio Bank',
+        loadComponent: () =>
+          import('./features/payments/transfer-page').then((m) => m.TransferPage),
+      },
+      {
         path: 'atm',
         title: 'ATM · Trio Bank',
         loadComponent: () => import('./features/atm/atm-page').then((m) => m.AtmPage),

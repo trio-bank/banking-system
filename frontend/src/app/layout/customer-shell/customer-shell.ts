@@ -15,12 +15,18 @@ interface NavItem {
   activeOn: string[];
 }
 
-// Transfer joins the links and tabs with its page (Sprint 3). No accounts page: they are on the dashboard.
+// No accounts page: they are on the dashboard.
 const HOME: NavItem = {
   label: 'Home',
   icon: 'home',
   link: '/app/dashboard',
   activeOn: ['/app/dashboard', '/app/accounts'],
+};
+const TRANSFER: NavItem = {
+  label: 'Transfer',
+  icon: 'swap_horiz',
+  link: '/app/transfer',
+  activeOn: ['/app/transfer'],
 };
 const ATM: NavItem = { label: 'ATM', icon: 'local_atm', link: '/app/atm', activeOn: ['/app/atm'] };
 const PROFILE: NavItem = {
@@ -52,9 +58,9 @@ export class CustomerShell {
   private readonly router = inject(Router);
   private readonly store = inject(AuthStore);
 
-  protected readonly topLinks = [HOME, ATM];
+  protected readonly topLinks = [HOME, TRANSFER, ATM];
   // Profile is a tab because on phones the avatar is the only other way to reach it.
-  protected readonly tabs = [HOME, ATM, PROFILE];
+  protected readonly tabs = [HOME, TRANSFER, ATM, PROFILE];
 
   private readonly url = toSignal(
     this.router.events.pipe(
