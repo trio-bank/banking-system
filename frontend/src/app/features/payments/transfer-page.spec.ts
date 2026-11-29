@@ -518,6 +518,11 @@ describe('TransferPage', () => {
       );
       expect(text()).toContain('Money sent');
       expect(text()).toContain('TB202611290000000051');
+      expect(
+        [...el.querySelectorAll('a')]
+          .find((a) => a.textContent?.includes('See details'))
+          ?.getAttribute('href'),
+      ).toBe('/app/transactions/tx-2');
     });
 
     it('the Summary shows only my balance after, not the recipient one', async () => {

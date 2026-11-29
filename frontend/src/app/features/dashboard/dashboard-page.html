@@ -90,8 +90,8 @@
           @for (row of items; track row.entry.transactionId) {
             @let op = row.entry;
             <li>
-              <!-- The whole row opens the history of its account. -->
-              <a class="operation" [routerLink]="['/app/accounts', row.account.id]">
+              <!-- The whole row opens the transaction details. -->
+              <a class="operation" [routerLink]="['/app/transactions', op.transactionId]">
                 <span class="op-icon" aria-hidden="true">
                   <mat-icon>{{ operationIcon(op) }}</mat-icon>
                 </span>

@@ -16,12 +16,14 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIcon } from '@angular/material/icon';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatTableModule } from '@angular/material/table';
+import { RouterLink } from '@angular/router';
 import { map, Subscription } from 'rxjs';
 import { AccountHistoryItemDto, PageResponse, ProblemDetail } from '../../../core/api/models';
 import { AccountsApi } from '../../../core/api/services/accounts-api';
 import { errorMessage } from '../../../core/errors/error-messages';
 import { IbanPipe, MoneyPipe, SignedAmountPipe } from '../../../shared/pipes';
 import { operationIcon } from '../operation-icon';
+import { bankSide } from '../party-label';
 
 export const HISTORY_PAGE_SIZE = 20; // US-12
 /** Below this width the table gets rows grouped by day instead (NFR-USE-01: usable from 360 px). */
@@ -61,7 +63,7 @@ export function groupByDay(
   return days;
 }
 
-/** History tab of one account (US-12 basic): newest first, 20 per page. Filters come in Sprint 3. */
+/** History tab of one account (US-12): newest first, 20 per page; a row opens its details. */
 @Component({
   selector: 'app-account-history',
   imports: [
@@ -72,6 +74,7 @@ export function groupByDay(
     MatPaginatorModule,
     MatTableModule,
     MoneyPipe,
+    RouterLink,
     SignedAmountPipe,
   ],
   templateUrl: './account-history.html',
@@ -142,4 +145,13 @@ export class AccountHistory implements OnDestroy {
   }
 
   protected trackEntry = (_: number, item: AccountHistoryItemDto) => item.entryId;
+
+  /** "Jan Kowalski", or "Cash · ATM" instead of "Trio Bank" for cash. */
+  protected counterparty(op: AccountHistoryItemDto): string {
+    if (op.counterpartyIban) {
+      return op.counterpartyName;
+    }
+    const side = bankSide(op.counterpartyName, op.type, op.channel);
+    return side.detail ? `${side.name} · ${side.detail}` : side.name;
+  }
 }

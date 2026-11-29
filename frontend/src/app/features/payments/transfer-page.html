@@ -303,6 +303,7 @@
               </div>
               <div class="actions">
                 <button matButton="filled" type="button" (click)="startOver()">New transfer</button>
+                <a matButton="outlined" [routerLink]="['/app/transactions', t.id]">See details</a>
                 @if (source(); as a) {
                   <a matButton="outlined" [routerLink]="['/app/accounts', a.id]">Go to account</a>
                 }

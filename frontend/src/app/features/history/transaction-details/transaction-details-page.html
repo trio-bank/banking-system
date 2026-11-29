@@ -1,0 +1,111 @@
+<app-page-hero>
+  <button type="button" class="back" (click)="back()">
+    <mat-icon aria-hidden="true">arrow_back</mat-icon>
+    Back
+  </button>
+
+  @if (loading()) {
+    <div class="hero-body" role="status" aria-label="Loading the transaction">
+      <span class="skeleton title-skeleton"></span>
+      <span class="skeleton amount-skeleton"></span>
+    </div>
+  } @else if (notFound()) {
+    <div class="hero-body">
+      <h1>Transaction not found</h1>
+      <p class="soft">This transaction does not exist or is not yours.</p>
+    </div>
+  } @else if (transaction(); as t) {
+    <div class="hero-body">
+      <div class="title-row">
+        <span class="icon" aria-hidden="true">
+          <mat-icon>{{ icon() }}</mat-icon>
+        </span>
+        <h1>{{ t.title }}</h1>
+      </div>
+      <p class="amount" [class.incoming]="direction() === 'INCOMING'" data-testid="amount">
+        @if (direction(); as d) {
+          {{ t.amount | signedAmount: d : t.currency }}
+        } @else {
+          {{ t.amount | money: t.currency }}
+        }
+      </p>
+      <p class="meta">
+        <span class="status">
+          <span class="dot" aria-hidden="true"></span>
+          {{ t.status | enumLabel }}
+        </span>
+        <span class="soft">{{ t.createdAt | date: 'dd.MM.yyyy, HH:mm' }}</span>
+      </p>
+    </div>
+  } @else {
+    <h1>Transaction</h1>
+  }
+</app-page-hero>
+
+<div class="below">
+  @if (error(); as message) {
+    <div class="banner" role="alert">
+      <span>{{ message }}</span>
+      <button matButton type="button" (click)="load()">Try again</button>
+    </div>
+  } @else if (transaction(); as t) {
+    <section class="card" aria-labelledby="parties-heading">
+      <h2 id="parties-heading">From and to</h2>
+      <dl>
+        @for (side of [from(), to()]; track $index) {
+          @if (side) {
+            <div>
+              <dt>{{ $first ? 'From' : 'To' }}</dt>
+              <dd>
+                {{ side.name }}
+                @if (side.detail) {
+                  <span class="muted">{{ side.detail }}</span>
+                }
+              </dd>
+            </div>
+          }
+        }
+      </dl>
+    </section>
+
+    <section class="card" aria-labelledby="details-heading">
+      <h2 id="details-heading">Details</h2>
+      <dl>
+        <div>
+          <dt>Reference</dt>
+          <dd class="reference-row">
+            <span class="reference">{{ t.reference }}</span>
+            <button
+              type="button"
+              class="copy"
+              aria-label="Copy reference"
+              (click)="copyReference(t.reference)"
+            >
+              <mat-icon aria-hidden="true">content_copy</mat-icon>
+            </button>
+          </dd>
+        </div>
+        <div>
+          <dt>Type</dt>
+          <dd>{{ t.type | enumLabel }}</dd>
+        </div>
+        <div>
+          <dt>Title</dt>
+          <dd>{{ t.title }}</dd>
+        </div>
+        <div>
+          <dt>Date</dt>
+          <dd>{{ t.createdAt | date: 'dd.MM.yyyy, HH:mm' }}</dd>
+        </div>
+        <!-- Booked = when the money really moved. Here that is the same moment, so the row
+             is only shown when it isn't: not booked yet, or booked later. -->
+        @if (booked(); as b) {
+          <div>
+            <dt>Booked</dt>
+            <dd>{{ b === 'not-yet' ? 'Not yet' : (b | date: 'dd.MM.yyyy, HH:mm') }}</dd>
+          </div>
+        }
+      </dl>
+    </section>
+  }
+</div>
