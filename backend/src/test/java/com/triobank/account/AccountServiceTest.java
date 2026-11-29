@@ -27,6 +27,9 @@ import com.triobank.customer.Customer;
 import com.triobank.customer.CustomerService;
 import com.triobank.ledger.LedgerQueryService;
 import com.triobank.ledger.dto.AccountHistoryItemDto;
+import com.triobank.ledger.dto.Direction;
+import com.triobank.ledger.dto.HistoryFilter;
+import com.triobank.ledger.transaction.TransactionType;
 import com.triobank.product.AccountProduct;
 import com.triobank.product.AccountProductService;
 import com.triobank.product.AccountType;
@@ -34,10 +37,12 @@ import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -273,9 +278,11 @@ class AccountServiceTest {
         UUID accountId = UUID.randomUUID();
         PageResponse<AccountHistoryItemDto> page = new PageResponse<>(List.of(), 1, 10, 10, 1);
         when(accounts.existsOfCustomer(accountId, customerId)).thenReturn(true);
-        when(ledgerQueryService.getAccountHistory(accountId, 1, 10)).thenReturn(page);
+        HistoryFilter filter = new HistoryFilter(LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 1),
+                Direction.INCOMING, Set.of(TransactionType.CASH_DEPOSIT));
+        when(ledgerQueryService.getAccountHistory(accountId, filter, 1, 10)).thenReturn(page);
 
-        assertThat(service.getHistory(customerId, accountId, 1, 10)).isSameAs(page);
+        assertThat(service.getHistory(customerId, accountId, filter, 1, 10)).isSameAs(page);
     }
 
     @Test
@@ -284,12 +291,23 @@ class AccountServiceTest {
         UUID accountId = UUID.randomUUID();
         when(accounts.existsOfCustomer(accountId, customerId)).thenReturn(false);
 
-        assertThatThrownBy(() -> service.getHistory(customerId, accountId, 0, 20))
+        assertThatThrownBy(() -> service.getHistory(customerId, accountId, HistoryFilter.NONE, 0, 20))
                 .isInstanceOfSatisfying(ApiException.class, ex -> {
                     assertThat(ex.getCode()).isEqualTo(ErrorCode.RESOURCE_NOT_FOUND);
                     assertThat(ex.getMessage()).isEqualTo("Account not found.");
                 });
-        verify(ledgerQueryService, never()).getAccountHistory(any(), anyInt(), anyInt());
+        verify(ledgerQueryService, never()).getAccountHistory(any(), any(), anyInt(), anyInt());
+    }
+
+    @Test
+    void historyWithToBeforeFromIsRejectedBeforeTheOwnerCheck() {
+        HistoryFilter filter = new HistoryFilter(LocalDate.of(2026, 11, 2), LocalDate.of(2026, 11, 1), null, null);
+
+        assertThatThrownBy(() -> service.getHistory(UUID.randomUUID(), UUID.randomUUID(), filter, 0, 20))
+                .isInstanceOfSatisfying(ApiException.class,
+                        ex -> assertThat(ex.getCode()).isEqualTo(ErrorCode.VALIDATION_ERROR));
+        verify(accounts, never()).existsOfCustomer(any(), any());
+        verify(ledgerQueryService, never()).getAccountHistory(any(), any(), anyInt(), anyInt());
     }
 
     @Test

@@ -14,4 +14,8 @@ public enum Direction {
         return entryDirection == EntryDirection.CREDIT ? INCOMING : OUTGOING;
     }
 
+    public EntryDirection toEntryDirection() {
+        return this == INCOMING ? EntryDirection.CREDIT : EntryDirection.DEBIT;
+    }
+
 }
