@@ -129,6 +129,48 @@ dd {
   overflow-wrap: anywhere;
 }
 
+// Hidden digits and the last 4 on one line, never broken.
+.pesel {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.dots {
+  letter-spacing: 0.15em;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+// Phones: the label small on top, the value under it on the full width, so an email or an
+// address fits in one line instead of breaking next to its label.
+@media (max-width: 767.98px) {
+  dl > div {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 2px 12px;
+  }
+
+  dl mat-icon {
+    grid-row: span 2;
+    align-self: center;
+  }
+
+  dt {
+    font: var(--mat-sys-body-small);
+  }
+
+  dd {
+    text-align: left;
+  }
+}
+
 .hint {
   display: flex;
   align-items: center;

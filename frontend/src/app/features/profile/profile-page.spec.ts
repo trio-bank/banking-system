@@ -54,7 +54,8 @@ describe('ProfilePage', () => {
 
     expect(text).toContain(c.customerNumber);
     expect(text).toContain(`${c.firstName} ${c.lastName}`);
-    expect(text).toContain('*******2343');
+    // Dots instead of asterisks: they sit in the middle of the line.
+    expect(text).toContain('•••••••ending in 2343');
     expect(text).not.toContain('90051412343');
     expect(text).toContain('14.05.1990');
     expect(text).toContain(c.email);

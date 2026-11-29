@@ -151,16 +151,30 @@ dd {
     border-top: 1px solid var(--tb-line);
   }
 
+  // break-word, not anywhere: anywhere lets flex squeeze an amount to a few letters
+  // and break "1 050,00 zł" in the middle.
   dt {
     min-width: 0;
     color: var(--tb-muted);
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
   }
 
   dd {
     font-weight: 600;
     text-align: right;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
+  }
+}
+
+// Summary: the amount stays whole on one line, a long account name wraps instead.
+.preview {
+  dt {
+    flex: 1;
+  }
+
+  dd {
+    flex: none;
+    white-space: nowrap;
   }
 }
 

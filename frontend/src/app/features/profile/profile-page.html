@@ -41,7 +41,10 @@
           <div>
             <mat-icon aria-hidden="true">badge</mat-icon>
             <dt>PESEL</dt>
-            <dd>{{ p.peselMasked }}</dd>
+            <dd class="pesel">
+              <span class="dots" aria-hidden="true">{{ pesel().dots }}</span>
+              <span class="sr-only">ending in </span>{{ pesel().shown }}
+            </dd>
           </div>
           <div>
             <mat-icon aria-hidden="true">calendar_month</mat-icon>
