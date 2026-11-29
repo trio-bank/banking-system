@@ -3,6 +3,7 @@ import {
   AccountType,
   Channel,
   Direction,
+  IsoDate,
   IsoDateTime,
   Money,
   OutgoingTransferPolicy,
@@ -72,8 +73,12 @@ export interface AccountHistoryItemDto {
   bookedAt: IsoDateTime | null;
 }
 
-/** Query params of C5. The backend has no filters yet, only paging. */
+/** Query params of C5. Leave a filter out to get everything. */
 export interface AccountHistoryQuery {
+  from?: IsoDate; // inclusive, Warsaw date
+  to?: IsoDate; // inclusive, from <= to
+  direction?: Direction;
+  type?: readonly TransactionType[]; // sent as ?type=A&type=B
   page?: number; // 0-based
   size?: number; // default 20, max 100
 }

@@ -7,6 +7,18 @@ import {
   Uuid,
 } from './common.models';
 
+// T1 POST /transfers. Own or internal is decided by the backend from the target IBAN.
+// Without a title the backend uses "Funds transfer"; recipientName is needed only for
+// someone else's account.
+export interface TransferRequest {
+  sourceAccountId: Uuid;
+  targetIban: string;
+  recipientName?: string | null;
+  title?: string | null;
+  amount: Money;
+  currency?: string | null;
+}
+
 // T3 POST /atm/deposits, T4 POST /atm/withdrawals. Currency: leave it out, PLN by default.
 export interface CashOperationRequest {
   accountId: Uuid;
