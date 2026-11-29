@@ -46,6 +46,16 @@ export class ProfilePage {
     return p ? `${p.firstName[0]}${p.lastName[0]}`.toUpperCase() : '';
   });
 
+  /**
+   * "*******2343" → dots + "2343". The asterisk sits high in Inter and looks like it jumps;
+   * dots sit in the middle of the line.
+   */
+  protected readonly pesel = computed(() => {
+    const masked = this.profile()?.peselMasked ?? '';
+    const shown = masked.replace(/\*/g, '');
+    return { dots: '•'.repeat(masked.length - shown.length), shown };
+  });
+
   constructor() {
     this.load();
   }
