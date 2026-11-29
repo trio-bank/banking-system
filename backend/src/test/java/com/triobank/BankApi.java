@@ -139,6 +139,10 @@ public final class BankApi {
         return mvc.perform(request);
     }
 
+    public ResultActions transaction(String token, UUID transactionId) throws Exception {
+        return mvc.perform(auth(get("/api/v1/transactions/" + transactionId), token));
+    }
+
     // -------------------------------------------------------------- helpers
 
     private static String jsonString(String value) {
