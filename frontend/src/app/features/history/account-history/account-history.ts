@@ -10,6 +10,7 @@ import {
   OnDestroy,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
@@ -18,12 +19,24 @@ import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatTableModule } from '@angular/material/table';
 import { RouterLink } from '@angular/router';
 import { map, Subscription } from 'rxjs';
-import { AccountHistoryItemDto, PageResponse, ProblemDetail } from '../../../core/api/models';
+import {
+  AccountHistoryItemDto,
+  AccountType,
+  PageResponse,
+  ProblemDetail,
+} from '../../../core/api/models';
 import { AccountsApi } from '../../../core/api/services/accounts-api';
 import { errorMessage } from '../../../core/errors/error-messages';
 import { IbanPipe, MoneyPipe, SignedAmountPipe } from '../../../shared/pipes';
 import { operationIcon } from '../operation-icon';
 import { bankSide } from '../party-label';
+import {
+  activeFilters,
+  HistoryFilters,
+  HistoryFilterValue,
+  historyQuery,
+  NO_FILTERS,
+} from '../history-filters/history-filters';
 
 export const HISTORY_PAGE_SIZE = 20; // US-12
 /** Below this width the table gets rows grouped by day instead (NFR-USE-01: usable from 360 px). */
@@ -63,11 +76,14 @@ export function groupByDay(
   return days;
 }
 
-/** History tab of one account (US-12): newest first, 20 per page; a row opens its details. */
+/**
+ * History of one account (US-12): filters, newest first, 20 per page; a row opens its details.
+ */
 @Component({
   selector: 'app-account-history',
   imports: [
     DatePipe,
+    HistoryFilters,
     IbanPipe,
     MatButtonModule,
     MatIcon,
@@ -85,6 +101,8 @@ export class AccountHistory implements OnDestroy {
   private readonly locale = inject(LOCALE_ID);
 
   readonly accountId = input.required<string>();
+  /** Which types the filter offers; all of them when not given. */
+  readonly accountType = input<AccountType | null>(null);
 
   // Four columns don't fit a phone, so there it is a list of rows, not a squeezed table.
   protected readonly phone = toSignal(
@@ -99,6 +117,9 @@ export class AccountHistory implements OnDestroy {
   protected readonly skeletonRows = [1, 2, 3, 4, 5];
 
   protected readonly page = signal<PageResponse<AccountHistoryItemDto> | null>(null);
+  protected readonly filters = signal<HistoryFilterValue>(NO_FILTERS);
+  protected readonly filtered = computed(() => activeFilters(this.filters()) > 0);
+  protected readonly filterBar = viewChild(HistoryFilters);
   protected readonly loading = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly days = computed(() =>
@@ -114,6 +135,7 @@ export class AccountHistory implements OnDestroy {
       const id = this.accountId();
       untracked(() => {
         this.page.set(null);
+        this.filters.set(NO_FILTERS);
         this.load(id, 0);
       });
     });
@@ -128,7 +150,8 @@ export class AccountHistory implements OnDestroy {
     this.pageIndex = pageIndex;
     this.loading.set(true);
     this.error.set(null);
-    this.request = this.api.history(id, { page: pageIndex, size: HISTORY_PAGE_SIZE }).subscribe({
+    const query = historyQuery(this.filters(), pageIndex, HISTORY_PAGE_SIZE);
+    this.request = this.api.history(id, query).subscribe({
       next: (page) => {
         this.page.set(page);
         this.loading.set(false);
@@ -138,6 +161,16 @@ export class AccountHistory implements OnDestroy {
         this.loading.set(false);
       },
     });
+  }
+
+  /** A changed filter starts again from the first page. */
+  protected onFilters(filters: HistoryFilterValue): void {
+    this.filters.set(filters);
+    this.load(this.accountId(), 0);
+  }
+
+  protected clearFilters(): void {
+    this.filterBar()?.clear();
   }
 
   protected onPage(event: PageEvent): void {

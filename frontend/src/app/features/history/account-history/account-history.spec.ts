@@ -230,6 +230,82 @@ describe('AccountHistory', () => {
     expect(rows(el)[person].querySelector('.iban')?.textContent).toMatch(/^PL\d{2}( \d{4}){6}$/);
   });
 
+  describe('filters (US-12)', () => {
+    const press = async (fixture: Awaited<ReturnType<typeof render>>, label: string) => {
+      const el = fixture.nativeElement as HTMLElement;
+      [...el.querySelectorAll<HTMLButtonElement>('button')]
+        .find((b) => b.textContent?.includes(label))!
+        .click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+    };
+
+    it('TC-32 a filter asks again from the first page, with the filter', async () => {
+      const fixture = await render();
+      const el = fixture.nativeElement as HTMLElement;
+      el.querySelector<HTMLButtonElement>('.mat-mdc-paginator-navigation-next')!.click();
+      await fixture.whenStable();
+
+      await press(fixture, 'Outgoing');
+
+      expect(history).toHaveBeenLastCalledWith(PERSONAL.id, {
+        direction: 'OUTGOING',
+        page: 0,
+        size: 20,
+      });
+    });
+
+    it('the paginator keeps the filter', async () => {
+      const fixture = await render();
+      await press(fixture, 'Incoming');
+      const el = fixture.nativeElement as HTMLElement;
+      el.querySelector<HTMLButtonElement>('.mat-mdc-paginator-navigation-next')?.click();
+      await fixture.whenStable();
+
+      for (const [, query] of history.mock.calls.slice(1)) {
+        expect(query).toEqual(expect.objectContaining({ direction: 'INCOMING' }));
+      }
+    });
+
+    it('nothing found → "No operations for these filters" and Clear brings all back', async () => {
+      const fixture = await render();
+      history.mockReturnValueOnce(
+        of({ content: [], page: 0, size: 20, totalElements: 0, totalPages: 0 }),
+      );
+      await press(fixture, 'Incoming');
+      const el = fixture.nativeElement as HTMLElement;
+      expect(el.textContent).toContain('No operations for these filters.');
+
+      await press(fixture, 'Clear filters');
+      expect(history).toHaveBeenLastCalledWith(PERSONAL.id, { page: 0, size: 20 });
+      expect(rows(el)).toHaveLength(20);
+    });
+
+    it('with the filter panel open, only its "Clear all" is shown', async () => {
+      const fixture = await render();
+      history.mockReturnValueOnce(
+        of({ content: [], page: 0, size: 20, totalElements: 0, totalPages: 0 }),
+      );
+      await press(fixture, 'Incoming');
+      await press(fixture, 'Filters');
+      const el = fixture.nativeElement as HTMLElement;
+      const clears = [...el.querySelectorAll('button')].filter((b) =>
+        b.textContent?.includes('Clear'),
+      );
+
+      expect(clears.map((b) => b.textContent?.trim())).toEqual(['Clear all']);
+    });
+
+    it('another account starts without filters', async () => {
+      const fixture = await render();
+      await press(fixture, 'Incoming');
+      fixture.componentRef.setInput('accountId', SAVINGS.id);
+      await fixture.whenStable();
+
+      expect(history).toHaveBeenLastCalledWith(SAVINGS.id, { page: 0, size: 20 });
+    });
+  });
+
   it('TC-32 paginator: next page asks for page 1 and shows the other 5', async () => {
     const fixture = await render();
     const el = fixture.nativeElement as HTMLElement;

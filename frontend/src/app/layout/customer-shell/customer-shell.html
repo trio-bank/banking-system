@@ -32,6 +32,8 @@
   <router-outlet />
 </main>
 
+<app-footer />
+
 <nav class="tabs" aria-label="Main">
   @for (item of tabs; track item.link) {
     @let active = isActive(item);

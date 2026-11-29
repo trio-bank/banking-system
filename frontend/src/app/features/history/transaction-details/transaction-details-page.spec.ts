@@ -87,7 +87,7 @@ describe('TransactionDetailsPage', () => {
     harness = undefined!;
   });
 
-  it('US-13 shows reference, type, status, date, amount, title and both parties', async () => {
+  it('US-13 shows reference, type, date, amount, title and both parties', async () => {
     const text = (await open()).textContent ?? '';
 
     expect(getTransaction).toHaveBeenCalledWith('tx-1');
@@ -95,7 +95,7 @@ describe('TransactionDetailsPage', () => {
     expect(text).toContain('TB202611290000000051');
     expect(text).toContain('Transfer');
     expect(text).not.toContain('Online'); // the channel says nothing for a web transfer
-    expect(text).toContain('Completed');
+    expect(text).not.toContain('Completed'); // every operation is completed: no chip
     expect(text).toContain(PERSONAL.name); // my side: the account name, not my own name
     expect(text).toContain('PL45 9990 0012 1000 0000 0000 0001');
     expect(text).toContain('Jan Kowalski');

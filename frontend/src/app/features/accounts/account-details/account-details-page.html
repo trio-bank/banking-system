@@ -122,7 +122,7 @@
   <!-- A heading, not a tab: with one tab there is nothing to switch to. -->
   <section class="history" aria-labelledby="history-heading">
     <h2 id="history-heading">History</h2>
-    <app-account-history [accountId]="a.id" />
+    <app-account-history [accountId]="a.id" [accountType]="a.type" />
   </section>
 }
 

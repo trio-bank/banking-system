@@ -106,8 +106,19 @@
   cursor: pointer;
 }
 
+// A column the height of the screen, so the footer stays at the bottom of a short page.
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
 .shell-content {
+  flex: 1;
+  width: 100%;
   max-width: 1200px;
+  box-sizing: border-box;
   margin: 0 auto;
   padding: 24px 16px;
 }

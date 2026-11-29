@@ -1,5 +1,6 @@
 import { Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { AppFooter } from '../../../layout/app-footer/app-footer';
 
 /**
  * Frame of the guest pages: yellow header with the logo and a big title, the page's form
@@ -7,7 +8,7 @@ import { RouterLink } from '@angular/router';
  */
 @Component({
   selector: 'app-auth-layout',
-  imports: [RouterLink],
+  imports: [AppFooter, RouterLink],
   template: `
     <main class="guest">
       <section class="hero">
@@ -24,6 +25,7 @@ import { RouterLink } from '@angular/router';
         <div class="form-card" [class.wide]="wide()">
           <ng-content />
         </div>
+        <app-footer class="footer" />
       </section>
     </main>
   `,
