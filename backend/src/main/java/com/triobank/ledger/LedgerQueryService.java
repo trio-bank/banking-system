@@ -34,6 +34,15 @@ public class LedgerQueryService {
     }
 
     /**
+     * A transaction the customer is a side of, with both accounts loaded. Empty when it doesn't exist
+     * or belongs to other customers only.
+     */
+    @Transactional(readOnly = true)
+    public Optional<Transaction> findOfCustomer(UUID transactionId, UUID customerId) {
+        return transactions.findOfCustomer(transactionId, customerId);
+    }
+
+    /**
      * Transaction the user already sent with this idempotency key, if any.
      */
     @Transactional(readOnly = true)
