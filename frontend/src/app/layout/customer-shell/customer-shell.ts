@@ -4,6 +4,7 @@ import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router
 import { MAT_ICON_DEFAULT_OPTIONS, MatIcon } from '@angular/material/icon';
 import { filter, map } from 'rxjs';
 import { AuthStore } from '../../core/auth/auth.store';
+import { AppFooter } from '../app-footer/app-footer';
 import { LogoutButton } from '../logout-button/logout-button';
 import { ThemeToggle } from '../theme-toggle/theme-toggle';
 
@@ -45,7 +46,7 @@ const SCROLLED_AFTER_PX = 8;
  */
 @Component({
   selector: 'app-customer-shell',
-  imports: [RouterOutlet, RouterLink, MatIcon, LogoutButton, ThemeToggle],
+  imports: [AppFooter, RouterOutlet, RouterLink, MatIcon, LogoutButton, ThemeToggle],
   // Here and not in app.config: MatIcon in the root injector adds 13 kB to the first load.
   providers: [
     { provide: MAT_ICON_DEFAULT_OPTIONS, useValue: { fontSet: 'material-symbols-rounded' } },
