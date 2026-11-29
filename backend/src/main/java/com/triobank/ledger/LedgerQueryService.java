@@ -1,9 +1,17 @@
 package com.triobank.ledger;
 
+import com.triobank.common.config.BankProperties;
 import com.triobank.common.web.PageResponse;
 import com.triobank.ledger.dto.AccountHistoryItemDto;
 import com.triobank.ledger.dto.AccountHistoryMapper;
+import com.triobank.ledger.dto.HistoryFilter;
+import com.triobank.ledger.transaction.EntryDirection;
+import com.triobank.ledger.transaction.TransactionType;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.util.EnumSet;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -16,20 +24,39 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class LedgerQueryService {
 
+    // used when the customer gave no date; wide enough for any entry, small enough for PostgreSQL
+    private static final Instant NO_LOWER_BOUND = Instant.parse("1970-01-01T00:00:00Z");
+    private static final Instant NO_UPPER_BOUND = Instant.parse("9999-12-31T00:00:00Z");
+
     private final LedgerEntryRepository entries;
     private final TransactionRepository transactions;
+    private final BankProperties bankProperties;
 
-    public LedgerQueryService(LedgerEntryRepository entries, TransactionRepository transactions) {
+    public LedgerQueryService(LedgerEntryRepository entries, TransactionRepository transactions,
+                              BankProperties bankProperties) {
         this.entries = entries;
         this.transactions = transactions;
+        this.bankProperties = bankProperties;
     }
 
     /**
-     * History of one account, newest first. Does not check who owns the account; the caller does that.
+     * History of one account, newest first. Does not check who owns the account or whether the dates
+     * are in order; the caller does that. Days are taken in the bank's time zone.
      */
     @Transactional(readOnly = true)
-    public PageResponse<AccountHistoryItemDto> getAccountHistory(UUID accountId, int page, int size) {
-        return PageResponse.from(entries.findHistoryOfAccount(accountId, PageRequest.of(page, size)),
+    public PageResponse<AccountHistoryItemDto> getAccountHistory(UUID accountId, HistoryFilter filter,
+                                                                 int page, int size) {
+        ZoneId zone = bankProperties.timeZone();
+        Instant from = filter.from() == null ? NO_LOWER_BOUND : filter.from().atStartOfDay(zone).toInstant();
+        Instant to = filter.to() == null ? NO_UPPER_BOUND : filter.to().plusDays(1).atStartOfDay(zone).toInstant();
+        Set<EntryDirection> directions = filter.direction() == null
+                ? EnumSet.allOf(EntryDirection.class)
+                : EnumSet.of(filter.direction().toEntryDirection());
+        Set<TransactionType> types = filter.types().isEmpty()
+                ? EnumSet.allOf(TransactionType.class)
+                : EnumSet.copyOf(filter.types());
+        return PageResponse.from(
+                entries.findHistoryOfAccount(accountId, from, to, directions, types, PageRequest.of(page, size)),
                 AccountHistoryMapper::toDto);
     }
 
