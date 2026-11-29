@@ -20,38 +20,6 @@ h1 {
   opacity: 0.75;
 }
 
-// Deposit / Withdraw: a pill on a see-through tint, the chosen side is the header's button
-// color with Material's check mark, so it's clear without relying on color only.
-.mode {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 4px;
-  padding: 4px;
-  border: 0;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--tb-hero-fg) 9%, transparent);
-
-  --mat-button-toggle-shape: 999px;
-  --mat-button-toggle-height: 44px;
-  --mat-button-toggle-divider-color: transparent;
-  --mat-button-toggle-background-color: transparent;
-  --mat-button-toggle-text-color: var(--tb-hero-fg);
-  --mat-button-toggle-state-layer-color: var(--tb-hero-fg);
-  --mat-button-toggle-selected-state-background-color: var(--tb-hero-button);
-  --mat-button-toggle-selected-state-text-color: var(--tb-on-hero-button);
-  --mat-pseudo-checkbox-minimal-selected-checkmark-color: var(--tb-on-hero-button);
-
-  // overflow: the ripple and focus layers are squares, keep them inside the pill.
-  .mat-button-toggle {
-    overflow: hidden;
-    border-radius: 999px;
-  }
-
-  .mat-button-toggle-checked {
-    font-weight: 700;
-  }
-}
-
 // ---- Below the header: cards overlap it by 28px (docs/07 §13.1) ----
 .below {
   position: relative;
@@ -118,10 +86,6 @@ h1 {
 
   .subtitle {
     font: var(--mat-sys-body-large);
-  }
-
-  .mode {
-    width: 340px;
   }
 
   .card {

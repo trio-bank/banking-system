@@ -125,6 +125,10 @@ app-page-hero {
   font: var(--mat-sys-body-medium);
 }
 
+.transfer {
+  margin-top: 12px;
+}
+
 // Shrinks with the screen, so a 7-digit balance still fits on one line at 360px.
 .balance {
   color: var(--tb-hero-accent);

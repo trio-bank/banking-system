@@ -92,6 +92,17 @@ describe('AccountDetailsPage', () => {
     expect(el.querySelector('[role="note"]')?.textContent).toContain('cannot send or receive');
   });
 
+  it('"Transfer" starts a transfer from this account; not for a blocked one (BR-12)', async () => {
+    const el = await open(SAVINGS);
+    const link = [...el.querySelectorAll('a')].find((a) => a.textContent?.includes('Transfer'));
+    expect(link?.getAttribute('href')).toBe(`/app/transfer?from=${SAVINGS.id}`);
+
+    const blocked = await open(BLOCKED); // the same harness, a new URL
+    expect(
+      [...blocked.querySelectorAll('a')].some((a) => a.textContent?.includes('Transfer')),
+    ).toBe(false);
+  });
+
   it('copies the IBAN without spaces', async () => {
     const copy = vi.spyOn(TestBed.inject(Clipboard), 'copy').mockReturnValue(true);
     const snack = vi.spyOn(TestBed.inject(MatSnackBar), 'open');

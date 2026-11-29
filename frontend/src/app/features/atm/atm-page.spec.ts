@@ -62,7 +62,7 @@ describe('AtmPage', () => {
   it('US-15 the switch opens the withdrawal with an empty form, and back', async () => {
     await render();
     const toggle = (label: string) =>
-      [...el.querySelectorAll<HTMLButtonElement>('.mode button')].find((b) =>
+      [...el.querySelectorAll<HTMLButtonElement>('.hero-toggle button')].find((b) =>
         b.textContent?.includes(label),
       )!;
     const amount = () => el.querySelector<HTMLInputElement>('input[formcontrolname=amount]')!;
@@ -89,7 +89,7 @@ describe('AtmPage', () => {
     operation()!.accountPicked.emit(second.id); // what the select does when one is picked
     fixture.detectChanges();
 
-    [...el.querySelectorAll<HTMLButtonElement>('.mode button')]
+    [...el.querySelectorAll<HTMLButtonElement>('.hero-toggle button')]
       .find((b) => b.textContent?.includes('Withdraw'))!
       .click();
     await fixture.whenStable();

@@ -41,7 +41,13 @@ import { AccountsApi } from '../../../core/api/services/accounts-api';
 import { PaymentsApi } from '../../../core/api/services/payments-api';
 import { errorMessage } from '../../../core/errors/error-messages';
 import { formatMoney, IbanPipe, MoneyPipe, SignedAmountPipe } from '../../../shared/pipes';
-import { MoneyError, moneyValidator, normalizeAmount } from '../../../shared/validators';
+import {
+  fromGrosze,
+  grosze,
+  MoneyError,
+  moneyValidator,
+  normalizeAmount,
+} from '../../../shared/validators';
 
 export type AtmKind = 'deposit' | 'withdrawal';
 
@@ -87,13 +93,6 @@ const TEXTS: Record<
     direction: 'OUTGOING',
   },
 };
-
-/** Grosze, so the balance check has no rounding errors (docs/07 §6). */
-const grosze = (amount: Money) => Math.round(Number(amount) * 100);
-
-/** 1022051 grosze → "10220.51". */
-const fromGrosze = (value: number): Money =>
-  `${Math.floor(value / 100)}.${String(value % 100).padStart(2, '0')}`;
 
 type Step = 'form' | 'confirm' | 'result';
 

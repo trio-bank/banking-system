@@ -1,0 +1,262 @@
+// Same look as the ATM page. The account picker and the header switch: styles.scss.
+:host {
+  display: block;
+  --mat-button-filled-container-height: 52px;
+  --mat-button-outlined-container-height: 52px;
+}
+
+h1 {
+  margin: 0;
+  font: var(--mat-sys-display-small);
+}
+
+h2 {
+  margin: 0;
+  font: var(--mat-sys-title-large);
+
+  &:focus {
+    outline: none; // focused by code only, for screen readers
+  }
+}
+
+p,
+dl,
+dd {
+  margin: 0;
+}
+
+.hero-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.subtitle {
+  margin-top: 4px;
+  opacity: 0.75;
+}
+
+// ---- Below the header: cards overlap it by 28px (docs/07 §13.1) ----
+.below {
+  position: relative;
+  margin-top: -28px;
+}
+
+// On a phone the whole form is one card.
+.layout,
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 20px 16px;
+  border-radius: 20px;
+  background: var(--tb-surface);
+  box-shadow: 0 16px 32px -20px var(--tb-card-shadow);
+}
+
+.fields,
+.side,
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.group {
+  gap: 8px;
+}
+
+.label {
+  font: var(--mat-sys-label-large);
+  font-weight: 600;
+}
+
+.empty a {
+  align-self: flex-start;
+}
+
+.picker-skeleton {
+  height: 72px;
+  border-radius: 16px;
+}
+
+.field-skeleton {
+  height: 64px;
+  border-radius: 14px;
+}
+
+// Round button between From and To.
+.swap {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  margin: -8px auto;
+  place-items: center;
+  border: 1.5px solid var(--tb-line);
+  border-radius: 50%;
+  background: var(--tb-surface);
+  color: var(--tb-ink);
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--tb-muted);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--tb-ink);
+    outline-offset: 2px;
+  }
+}
+
+.amount-field {
+  --mat-form-field-container-text-font: var(--mat-sys-headline-small-font);
+  --mat-form-field-container-text-size: 1.5rem;
+  --mat-form-field-container-text-weight: 700;
+  --mat-form-field-outlined-outline-color: var(--tb-ink);
+  --mat-form-field-outlined-outline-width: 2px;
+  --mat-form-field-outlined-container-shape: 14px;
+}
+
+.suffix {
+  color: var(--tb-muted);
+}
+
+// ---- Summary: on a phone only the two balances ----
+.summary-title,
+.side .you {
+  display: none;
+}
+
+.you {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--tb-muted);
+}
+
+.you-amount,
+.big {
+  color: var(--tb-ink);
+  font: var(--mat-sys-display-small);
+  font-size: min(2.25rem, 10vw);
+}
+
+.preview,
+.rows {
+  > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 2px 16px;
+    padding: 10px 0;
+    border-top: 1px solid var(--tb-line);
+  }
+
+  dt {
+    min-width: 0;
+    color: var(--tb-muted);
+    overflow-wrap: anywhere;
+  }
+
+  dd {
+    font-weight: 600;
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+}
+
+.rows > div {
+  flex-wrap: wrap;
+  padding: 12px 0;
+}
+
+.muted {
+  display: block;
+  color: var(--tb-muted);
+  font: var(--mat-sys-body-small);
+}
+
+// ---- Confirm and result ----
+.step {
+  max-width: 600px;
+}
+
+.result {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.done-icon {
+  display: grid;
+  width: 52px;
+  height: 52px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--tb-brand);
+  color: var(--tb-on-brand);
+}
+
+.banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 16px;
+  border-left: 4px solid var(--mat-sys-error);
+  border-radius: 4px;
+  background: var(--mat-sys-error-container);
+  color: var(--mat-sys-on-error-container);
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+@media (min-width: 768px) {
+  .hero-body {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+  }
+
+  h1 {
+    font: var(--mat-sys-display-medium);
+  }
+
+  // Fields on the left, Summary card on the right.
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    align-items: start;
+    gap: 24px;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .fields,
+  .side,
+  .card {
+    padding: 28px;
+    border-radius: 20px;
+    background: var(--tb-surface);
+    box-shadow: 0 16px 32px -20px var(--tb-card-shadow);
+  }
+
+  .summary-title,
+  .side .you {
+    display: flex;
+  }
+
+  .actions {
+    flex-direction: row;
+
+    > * {
+      min-width: 140px;
+    }
+  }
+}

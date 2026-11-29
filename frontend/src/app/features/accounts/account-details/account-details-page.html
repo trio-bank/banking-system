@@ -65,6 +65,18 @@
 
         <p class="balance-label soft">Balance</p>
         <p class="balance">{{ a.balance | money: a.currency }}</p>
+        <!-- Blocked and closed accounts can't send (BR-12). -->
+        @if (a.status === 'ACTIVE') {
+          <a
+            matButton="filled"
+            class="transfer"
+            routerLink="/app/transfer"
+            [queryParams]="{ from: a.id }"
+          >
+            <mat-icon aria-hidden="true">swap_horiz</mat-icon>
+            Transfer
+          </a>
+        }
       </div>
 
       <div class="side">
