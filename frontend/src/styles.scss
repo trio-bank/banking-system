@@ -323,6 +323,38 @@ body {
   }
 }
 
+// Other select lists (history Type): the same rounded card, normal-height options, and
+// yellow check boxes like the rest of the "chosen" states.
+.cdk-overlay-pane div.mat-mdc-select-panel.tb-select-panel {
+  margin-top: 6px;
+  padding: 6px;
+  border-radius: 16px;
+  background: var(--tb-surface);
+  box-shadow:
+    0 0 0 1px var(--tb-line),
+    0 16px 32px -12px rgb(0 0 0 / 35%);
+  --mat-pseudo-checkbox-full-selected-icon-color: var(--tb-brand);
+  --mat-pseudo-checkbox-full-selected-checkmark-color: var(--tb-on-brand);
+
+  .mat-mdc-option {
+    border-radius: 10px;
+  }
+}
+
+// The history period calendar: a rounded card; picked days in yellow with black text.
+.tb-calendar {
+  --mat-datepicker-calendar-container-shape: 16px;
+  --mat-datepicker-calendar-container-background-color: var(--tb-surface);
+  --mat-datepicker-calendar-date-selected-state-background-color: var(--tb-brand);
+  --mat-datepicker-calendar-date-selected-state-text-color: var(--tb-on-brand);
+  --mat-datepicker-calendar-date-in-range-state-background-color: color-mix(
+    in srgb,
+    var(--tb-brand) 30%,
+    transparent
+  );
+  --mat-datepicker-calendar-date-today-outline-color: var(--tb-ink);
+}
+
 // One option: same layout as the picker.
 .account-option {
   display: grid;

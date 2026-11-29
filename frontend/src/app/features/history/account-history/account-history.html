@@ -1,3 +1,9 @@
+<app-history-filters
+  [accountId]="accountId()"
+  [accountType]="accountType()"
+  (changed)="onFilters($event)"
+/>
+
 @if (error(); as message) {
   <div class="banner" role="alert">
     <span>{{ message }}</span>
@@ -16,7 +22,17 @@
 
 @if (page(); as p) {
   @if (p.totalElements === 0) {
-    <p class="empty">No operations yet.</p>
+    @if (filtered()) {
+      <div class="empty">
+        <p>No operations for these filters.</p>
+        <!-- The open filter panel has its own "Clear all": one Clear on the screen. -->
+        @if (!filterBar()?.open()) {
+          <button matButton type="button" (click)="clearFilters()">Clear filters</button>
+        }
+      </div>
+    } @else {
+      <p class="empty">No operations yet.</p>
+    }
   } @else {
     <!-- The old page stays dimmed while the next one loads, so the list doesn't jump. -->
     <div class="list" [class.busy]="loading()" [attr.aria-busy]="loading()">

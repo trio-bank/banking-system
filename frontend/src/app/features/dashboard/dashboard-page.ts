@@ -21,7 +21,11 @@ import { AccountCard } from '../../shared/components/account-card/account-card';
 import { PageHero } from '../../shared/components/page-hero/page-hero';
 import { MoneyPipe, SignedAmountPipe } from '../../shared/pipes';
 
-const LAST_OPERATIONS = 5;
+/**
+ * Rows in "Last operations". Each account gives its newest 10: enough, because one of
+ * the 10 newest operations has at most 9 newer ones on its own account.
+ */
+const LAST_OPERATIONS = 10;
 
 /** Sum of the active accounts (US-06). Counted in grosze, so there are no rounding errors. */
 export function totalBalance(accounts: readonly AccountDto[]): Money {

@@ -95,7 +95,7 @@ After login: `CUSTOMER` → `/app/dashboard`, `ADMIN` → `/admin/customers`. A 
 | Login | email, password, error banner, lock countdown | Log in, link to register | A2, then A4 |
 | Register | Stepper: 1) account data (email, password + strength meter), 2) personal data (name, PESEL → shows derived date of birth, phone), 3) address, 4) summary | Submit | A1 |
 | Register success | customer number, IBAN | Go to login | — |
-| Dashboard | Greeting, last login, total balance, account cards (name, type, IBAN, balance, status), last 5 operations of all accounts (own transfer shown once, row opens its account) | Transfer, ATM, open account, go to details | C1, C5 |
+| Dashboard | Greeting, last login, total balance, account cards (name, type, IBAN, balance, status), last 10 operations of all accounts (own transfer shown once, row opens its transaction details) | Transfer, ATM, open account, go to details | C1, C5 |
 | Open account | Product cards with rules (rate, policy, ATM), name field | Open | P1, C2 |
 | Account details | Header (name, IBAN copy, balance, status, product); savings: rate + accrued interest; history tab with filters & paginator | Rename (inline), Transfer from this account | C3, C4, C5 |
 | Transfer | Toggle "To my account / To someone else"; source select (shows balance), target (own select or recipient name + IBAN), amount, title (placeholder = default title) | Next → confirmation → Confirm → result (reference, link to details) | C1, T1 |
@@ -223,6 +223,7 @@ Direction and alternatives: [ADR-0015](adr/0015-ui-visual-direction.md). Custome
 - Logo mark, active line and avatar use `hero-accent`: black on the yellow bar, yellow on the dark one. On the black admin bar the logo mark is yellow; on the guest pages' header it uses `hero-accent` too.
 - **< 768px:** the bar keeps only the logo and the avatar, which opens Profile. The links move to bottom tabs; the active tab gets a yellow pill and a filled icon. The theme switch and Log out are on the Profile page.
 - Links: **Home** (also active on account details), **Transfer** and **ATM**. Tabs: Home, Transfer, ATM, Profile. There is no separate accounts page: accounts are the cards on the dashboard. The dashboard has no Transfer button (the header stays without buttons); account details have one, it opens `/app/transfer?from=<accountId>`.
+- **Footer (≥ 768px only):** one muted line without links, under the customer pages and the guest pages' form: "© year Trio Bank · Educational project, not a real bank · Never share your password". Phones have none (bottom tabs).
 - The theme toggle switches between light and dark and remembers the choice. Until it is pressed, the app follows the system.
 - Icons: `MAT_ICON_DEFAULT_OPTIONS` is provided in the shell, so `<mat-icon>home</mat-icon>` is enough inside it.
 
