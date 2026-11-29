@@ -130,7 +130,7 @@ describe('DashboardPage', () => {
     );
   });
 
-  it('shows the last 5 operations of all accounts, each row opens its account', async () => {
+  it('shows the last 5 operations of all accounts, each row opens its details', async () => {
     const { el } = await open();
     const rows = el.querySelectorAll<HTMLAnchorElement>('a.operation');
 
@@ -143,7 +143,7 @@ describe('DashboardPage', () => {
     expect(rows[1].textContent).toContain('Cinema');
     expect(rows[1].textContent).toContain(`−${formatMoney('64.00')}`);
     expect(meta(rows[1])).toContain(`13.11 · Ewa Wiśniewska · ${PERSONAL.name}`);
-    expect(rows[1].getAttribute('href')).toBe(`/app/accounts/${PERSONAL.id}`);
+    expect(rows[1].getAttribute('href')).toMatch(/^\/app\/transactions\/[\w-]+$/);
     // Cash: the bank is not named, the title already says ATM.
     expect(rows[2].textContent).toContain('ATM cash withdrawal');
     expect(meta(rows[2])?.trim()).toBe(`10.11 · ${PERSONAL.name}`);
@@ -161,7 +161,7 @@ describe('DashboardPage', () => {
     expect(text).toContain(formatMoney('800.00'));
     expect(text).not.toContain('−');
     expect(text).not.toContain('+');
-    expect(transfers[0].getAttribute('href')).toBe(`/app/accounts/${PERSONAL.id}`);
+    expect(transfers[0].getAttribute('href')).toMatch(/^\/app\/transactions\/[\w-]+$/);
   });
 
   it('shows card placeholders while the accounts load', async () => {

@@ -120,14 +120,22 @@
   list-style: none;
 }
 
+.ops > li + li {
+  border-top: 1px solid var(--tb-line);
+}
+
+// The whole row is a link to the transaction details.
 .op {
   display: flex;
   align-items: center;
   gap: 12px;
   padding: 10px 0;
+  color: inherit;
+  text-decoration: none;
 
-  & + & {
-    border-top: 1px solid var(--tb-line);
+  &:focus-visible {
+    outline: 2px solid var(--tb-ink);
+    outline-offset: 2px;
   }
 }
 
@@ -151,6 +159,35 @@
 .history {
   width: 100%;
   min-width: 640px;
+
+  // A row opens the details: the title link covers the whole row.
+  .mat-mdc-row {
+    position: relative;
+
+    &:hover {
+      background: var(--tb-background);
+    }
+  }
+}
+
+.row-link {
+  color: inherit;
+  text-decoration: none;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  &:focus-visible {
+    outline: none;
+
+    &::after {
+      outline: 2px solid var(--tb-ink);
+      outline-offset: -2px;
+    }
+  }
 }
 
 .date {

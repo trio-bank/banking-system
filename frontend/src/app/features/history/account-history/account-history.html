@@ -25,29 +25,31 @@
           <h3 class="day">{{ group.label }}</h3>
           <ul class="ops">
             @for (op of group.items; track op.entryId) {
-              <li class="op">
-                <span
-                  class="op-icon"
-                  aria-hidden="true"
-                  [class.incoming]="op.direction === 'INCOMING'"
-                >
-                  <mat-icon>{{ icon(op) }}</mat-icon>
-                </span>
-                <span class="op-text">
-                  <span class="op-title">{{ op.title }}</span>
-                  <span class="op-meta">
-                    {{ op.createdAt | date: 'HH:mm' }} · {{ op.counterpartyName }}
+              <li>
+                <a class="op" [routerLink]="['/app/transactions', op.transactionId]">
+                  <span
+                    class="op-icon"
+                    aria-hidden="true"
+                    [class.incoming]="op.direction === 'INCOMING'"
+                  >
+                    <mat-icon>{{ icon(op) }}</mat-icon>
                   </span>
-                </span>
-                <span class="op-numbers">
-                  <span class="amount" [class.incoming]="op.direction === 'INCOMING'">
-                    {{ op.amount | signedAmount: op.direction : op.currency }}
+                  <span class="op-text">
+                    <span class="op-title">{{ op.title }}</span>
+                    <span class="op-meta">
+                      {{ op.createdAt | date: 'HH:mm' }} · {{ counterparty(op) }}
+                    </span>
                   </span>
-                  <span class="balance-after">
-                    <span class="sr-only">Balance after </span>
-                    {{ op.balanceAfter | money: op.currency }}
+                  <span class="op-numbers">
+                    <span class="amount" [class.incoming]="op.direction === 'INCOMING'">
+                      {{ op.amount | signedAmount: op.direction : op.currency }}
+                    </span>
+                    <span class="balance-after">
+                      <span class="sr-only">Balance after </span>
+                      {{ op.balanceAfter | money: op.currency }}
+                    </span>
                   </span>
-                </span>
+                </a>
               </li>
             }
           </ul>
@@ -73,9 +75,15 @@
                   <mat-icon>{{ icon(op) }}</mat-icon>
                 </span>
                 <span class="op-text">
-                  <span class="op-title">{{ op.title }}</span>
+                  <!-- Stretched over the whole row by CSS: the row opens the details. -->
+                  <a
+                    class="op-title row-link"
+                    [routerLink]="['/app/transactions', op.transactionId]"
+                  >
+                    {{ op.title }}
+                  </a>
                   <span class="op-meta">
-                    <span class="counterparty">{{ op.counterpartyName }}</span>
+                    <span class="counterparty">{{ counterparty(op) }}</span>
                     @if (op.counterpartyIban) {
                       · <span class="iban">{{ op.counterpartyIban | iban }}</span>
                     }

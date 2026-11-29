@@ -1,5 +1,6 @@
 import { BreakpointObserver, BreakpointState } from '@angular/cdk/layout';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { BehaviorSubject, of, Subject, throwError } from 'rxjs';
 import {
   AccountHistoryItemDto,
@@ -70,6 +71,7 @@ describe('AccountHistory', () => {
     observe.mockReturnValue(screen);
     TestBed.configureTestingModule({
       providers: [
+        provideRouter([]),
         { provide: AccountsApi, useValue: { history } },
         { provide: BreakpointObserver, useValue: { observe } },
       ],
@@ -77,7 +79,7 @@ describe('AccountHistory', () => {
   });
 
   describe('phone (NFR-USE-01)', () => {
-    const cards = (el: HTMLElement) => [...el.querySelectorAll<HTMLElement>('li.op')];
+    const cards = (el: HTMLElement) => [...el.querySelectorAll<HTMLElement>('a.op')];
 
     it('watches the phone width', async () => {
       await render();
@@ -91,6 +93,14 @@ describe('AccountHistory', () => {
 
       expect(el.querySelector('table')).toBeNull();
       expect(cards(el)).toHaveLength(20);
+    });
+
+    it('US-13 a row opens its transaction details', async () => {
+      usePhone(true);
+      const el = (await render()).nativeElement as HTMLElement;
+      expect(cards(el)[0].getAttribute('href')).toBe(
+        `/app/transactions/${PERSONAL_ENTRIES[0].transactionId}`,
+      );
     });
 
     it('a row has icon, title, time · counterparty, signed amount and balance after', async () => {
@@ -187,6 +197,14 @@ describe('AccountHistory', () => {
     expect(cells[1]).toContain(first.counterpartyName);
     expect(cells[2]).toMatch(first.direction === 'INCOMING' ? /^\+/ : /^−/);
     expect(cells[3]).toBe(formatMoney(first.balanceAfter, first.currency));
+  });
+
+  it('US-13 the title in a row links to the transaction details', async () => {
+    const el = (await render()).nativeElement as HTMLElement;
+    const link = rows(el)[0].querySelector('a.row-link');
+    expect(link?.getAttribute('href')).toBe(
+      `/app/transactions/${PERSONAL_ENTRIES[0].transactionId}`,
+    );
   });
 
   it('incoming has "+" and the incoming color, outgoing has "−"', async () => {
