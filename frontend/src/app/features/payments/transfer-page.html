@@ -2,27 +2,41 @@
   <div class="hero-body">
     <div>
       <h1>Transfer</h1>
-      <p class="subtitle">Move money between your accounts</p>
+      <p class="subtitle">
+        {{
+          mode() === 'own'
+            ? 'Move money between your accounts'
+            : 'Send money to another Trio Bank customer'
+        }}
+      </p>
     </div>
 
     <mat-button-toggle-group
       class="hero-toggle"
       aria-label="Send to"
       [value]="mode()"
-      (change)="mode.set($event.value)"
+      [disabled]="step() !== 'form'"
+      (change)="setMode($event.value)"
     >
+      <mat-button-toggle value="other">To someone else</mat-button-toggle>
       <mat-button-toggle value="own">To my account</mat-button-toggle>
-      <mat-button-toggle value="other" disabled>To someone else</mat-button-toggle>
     </mat-button-toggle-group>
   </div>
 </app-page-hero>
 
 <!-- One account in the From and To lists; the list itself is styled in styles.scss. -->
-<ng-template #accountOption let-a>
+<ng-template #accountOption let-a let-ownOnly="ownOnly">
   <span class="account-option">
     <span class="option-name">{{ a.name }}</span>
     <span class="option-balance">{{ a.balance | money: a.currency }}</span>
-    <span class="option-iban">{{ a.iban | iban }}</span>
+    <span class="option-iban">
+      @if (ownOnly) {
+        <!-- BR-14: why this account can't be chosen here. -->
+        <mat-icon aria-hidden="true">lock</mat-icon> Only to your own accounts
+      } @else {
+        {{ a.iban | iban }}
+      }
+    </span>
   </span>
 </ng-template>
 
@@ -39,9 +53,9 @@
       <button matButton type="button" (click)="load()">Try again</button>
     </div>
   } @else if (accounts()) {
-    @if (!canMoveOwn()) {
+    @if (emptyReason(); as reason) {
       <div class="card empty">
-        <p>To move money between your accounts, you need two active accounts.</p>
+        <p>{{ reason }}</p>
         <a matButton="filled" routerLink="/app/accounts/new">Open account</a>
       </div>
     } @else {
@@ -67,47 +81,83 @@
                     }
                   </mat-select-trigger>
                   @for (a of active(); track a.id) {
-                    <mat-option [value]="a.id">
-                      <ng-container *ngTemplateOutlet="accountOption; context: { $implicit: a }" />
+                    @let locked = mode() === 'other' && ownOnly(a);
+                    <mat-option [value]="a.id" [disabled]="locked">
+                      <ng-container
+                        *ngTemplateOutlet="
+                          accountOption;
+                          context: { $implicit: a, ownOnly: locked }
+                        "
+                      />
                     </mat-option>
                   }
                 </mat-select>
               </div>
 
-              <button
-                type="button"
-                class="swap"
-                aria-label="Swap From and To"
-                title="Swap From and To"
-                (click)="swap()"
-              >
-                <mat-icon aria-hidden="true">swap_vert</mat-icon>
-              </button>
-
-              <div class="group">
-                <span class="label" id="to-label">To</span>
-                <mat-select
-                  class="account-picker"
-                  [class.savings]="target()?.type === 'SAVINGS'"
-                  formControlName="targetId"
-                  aria-labelledby="to-label"
-                  panelClass="account-panel"
-                  hideSingleSelectionIndicator
+              @if (mode() === 'own') {
+                <button
+                  type="button"
+                  class="swap"
+                  aria-label="Swap From and To"
+                  title="Swap From and To"
+                  (click)="swap()"
                 >
-                  <mat-select-trigger>
-                    @if (target(); as a) {
-                      <span class="picker-name">{{ a.name }}</span>
-                      <span class="picker-balance">{{ a.balance | money: a.currency }}</span>
-                      <span class="picker-iban">{{ a.iban | iban }}</span>
+                  <mat-icon aria-hidden="true">swap_vert</mat-icon>
+                </button>
+
+                <div class="group">
+                  <span class="label" id="to-label">To</span>
+                  <mat-select
+                    class="account-picker"
+                    [class.savings]="target()?.type === 'SAVINGS'"
+                    formControlName="targetId"
+                    aria-labelledby="to-label"
+                    panelClass="account-panel"
+                    hideSingleSelectionIndicator
+                  >
+                    <mat-select-trigger>
+                      @if (target(); as a) {
+                        <span class="picker-name">{{ a.name }}</span>
+                        <span class="picker-balance">{{ a.balance | money: a.currency }}</span>
+                        <span class="picker-iban">{{ a.iban | iban }}</span>
+                      }
+                    </mat-select-trigger>
+                    @for (a of targets(); track a.id) {
+                      <mat-option [value]="a.id">
+                        <ng-container
+                          *ngTemplateOutlet="accountOption; context: { $implicit: a }"
+                        />
+                      </mat-option>
                     }
-                  </mat-select-trigger>
-                  @for (a of targets(); track a.id) {
-                    <mat-option [value]="a.id">
-                      <ng-container *ngTemplateOutlet="accountOption; context: { $implicit: a }" />
-                    </mat-option>
-                  }
-                </mat-select>
-              </div>
+                  </mat-select>
+                </div>
+              } @else {
+                <div class="group">
+                  <span class="label" id="to-label">To</span>
+                  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                    <mat-label>Recipient name</mat-label>
+                    <input matInput formControlName="recipientName" autocomplete="name" />
+                    <mat-hint align="end">{{ nameLength() }} / {{ nameMax }}</mat-hint>
+                    <mat-error>{{ nameError() }}</mat-error>
+                  </mat-form-field>
+                  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                    <mat-label>Account number (IBAN)</mat-label>
+                    <input
+                      #ibanInput
+                      matInput
+                      formControlName="iban"
+                      autocomplete="off"
+                      autocapitalize="characters"
+                      spellcheck="false"
+                      placeholder="PL00 0000 0000 0000 0000 0000 0000"
+                      (input)="onIbanInput(ibanInput)"
+                      (blur)="onIbanBlur()"
+                    />
+                    <mat-hint>Trio Bank accounts only</mat-hint>
+                    <mat-error>{{ ibanError() }}</mat-error>
+                  </mat-form-field>
+                </div>
+              }
 
               <div class="group">
                 <span class="label" id="amount-label">Amount</span>
@@ -131,10 +181,10 @@
                   matInput
                   formControlName="title"
                   autocomplete="off"
-                  [placeholder]="titlePlaceholder"
+                  [placeholder]="titlePlaceholder()"
                 />
                 <mat-hint align="end">{{ titleLength() }} / {{ titleMax }}</mat-hint>
-                <mat-error>At most {{ titleMax }} characters.</mat-error>
+                <mat-error>{{ titleError() }}</mat-error>
               </mat-form-field>
             </div>
 
@@ -142,7 +192,7 @@
               <h2 class="summary-title">Summary</h2>
               @let p = preview();
               <div class="you">
-                <span>You move</span>
+                <span>{{ mode() === 'own' ? 'You move' : 'You send' }}</span>
                 <span class="you-amount">{{ p ? (amount() | money) : '—' }}</span>
               </div>
               <!-- Read out when it changes, so a screen reader hears it while typing. -->
@@ -151,10 +201,17 @@
                   <dt>{{ source()?.name }} after</dt>
                   <dd data-testid="from-after">{{ p ? (p.from | money) : '—' }}</dd>
                 </div>
-                <div>
-                  <dt>{{ target()?.name }} after</dt>
-                  <dd data-testid="to-after">{{ p ? (p.to | money) : '—' }}</dd>
-                </div>
+                @if (p?.to; as to) {
+                  <div>
+                    <dt>{{ target()?.name }} after</dt>
+                    <dd data-testid="to-after">{{ to | money }}</dd>
+                  </div>
+                } @else if (mode() === 'own') {
+                  <div>
+                    <dt>{{ target()?.name }} after</dt>
+                    <dd data-testid="to-after">—</dd>
+                  </div>
+                }
               </dl>
               <button matButton="filled" type="submit" class="next">Next</button>
             </div>
@@ -165,7 +222,7 @@
           <section class="card step">
             <h2 #focusTarget tabindex="-1">Check and confirm</h2>
             <div class="you">
-              <span>You move</span>
+              <span>{{ mode() === 'own' ? 'You move' : 'You send' }}</span>
               <span class="you-amount">{{ amount() | money }}</span>
             </div>
             <dl class="rows">
@@ -179,13 +236,13 @@
               <div>
                 <dt>To</dt>
                 <dd>
-                  {{ target()?.name }}
-                  <span class="muted">{{ target()?.iban | iban }}</span>
+                  {{ recipient().name }}
+                  <span class="muted">{{ recipient().iban | iban }}</span>
                 </dd>
               </div>
               <div>
                 <dt>Title</dt>
-                <dd>{{ form.controls.title.value.trim() || titlePlaceholder }}</dd>
+                <dd>{{ form.controls.title.value.trim() || titlePlaceholder() }}</dd>
               </div>
             </dl>
 
@@ -209,7 +266,9 @@
             <section class="card step">
               <div class="result" role="status">
                 <span class="done-icon" aria-hidden="true"><mat-icon>check</mat-icon></span>
-                <h2 #focusTarget tabindex="-1">Money moved</h2>
+                <h2 #focusTarget tabindex="-1">
+                  {{ mode() === 'own' ? 'Money moved' : 'Money sent' }}
+                </h2>
                 <p class="big">{{ t.amount | money: t.currency }}</p>
                 <dl class="rows">
                   <div>
@@ -224,8 +283,10 @@
                   <div>
                     <dt>To</dt>
                     <dd>
-                      {{ target()?.name }}
-                      @if (balancesFresh()) {
+                      {{ t.recipient.name }}
+                      @if (mode() === 'other') {
+                        <span class="muted">{{ t.recipient.iban | iban }}</span>
+                      } @else if (balancesFresh()) {
                         <span class="muted">Now {{ target()?.balance | money }}</span>
                       }
                     </dd>

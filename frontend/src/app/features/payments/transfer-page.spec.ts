@@ -4,11 +4,17 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { FormControl } from '@angular/forms';
 import { of, Subject, throwError } from 'rxjs';
 import { AccountDto, ProblemDetail, TransactionDto } from '../../core/api/models';
-import { mockAccounts, resetMockBank } from '../../../testing/mock-bank';
+import { MOCK_PRODUCTS, mockAccounts, resetMockBank } from '../../../testing/mock-bank';
 import { AccountsApi } from '../../core/api/services/accounts-api';
 import { PaymentsApi } from '../../core/api/services/payments-api';
 import { formatMoney } from '../../shared/pipes';
-import { amountErrorText, titleValidator, TransferPage } from './transfer-page';
+import {
+  amountErrorText,
+  formatIbanInput,
+  recipientNameValidator,
+  titleValidator,
+  TransferPage,
+} from './transfer-page';
 
 resetMockBank();
 const [PERSONAL, SAVINGS, BLOCKED] = mockAccounts().map((account) => ({ ...account }));
@@ -22,7 +28,14 @@ const LOW: AccountDto = {
   balance: '120.00',
 };
 
-const problem = (code: string, status = 422): ProblemDetail => ({
+/** Another customer's account, with a correct checksum (docs/03 §8.1). */
+const JAN_IBAN = 'PL18999000121000000000000002';
+
+const problem = (
+  code: string,
+  status = 422,
+  errors: ProblemDetail['errors'] = [],
+): ProblemDetail => ({
   type: 'about:blank',
   title: code,
   status,
@@ -31,7 +44,7 @@ const problem = (code: string, status = 422): ProblemDetail => ({
   code,
   traceId: '',
   timestamp: '2026-11-29T12:00:00Z',
-  errors: [],
+  errors,
 });
 
 const TRANSFER = {
@@ -41,15 +54,28 @@ const TRANSFER = {
   amount: '150.00',
   currency: 'PLN',
   title: 'Own transfer',
+  sender: { name: 'Anna Nowak', iban: PERSONAL.iban, ownAccount: true },
+  recipient: { name: 'Anna Nowak', iban: SAVINGS.iban, ownAccount: true },
+} as TransactionDto;
+
+const INTERNAL = {
+  ...TRANSFER,
+  id: 'tx-2',
+  reference: 'TB202611290000000051',
+  type: 'INTERNAL_TRANSFER',
+  title: 'Funds transfer',
+  recipient: { name: 'Jan Kowalski', iban: JAN_IBAN, ownAccount: false },
 } as TransactionDto;
 
 describe('TransferPage', () => {
   const list = vi.fn();
+  const products = vi.fn();
   const transfer = vi.fn();
   let harness: RouterTestingHarness;
   let el: HTMLElement;
 
-  const render = async (url = '/transfer') => {
+  /** Most tests below are about "To my account"; the "someone else" ones pass '/transfer'. */
+  const render = async (url = '/transfer?own=true') => {
     harness = await RouterTestingHarness.create();
     await harness.navigateByUrl(url, TransferPage);
     el = harness.routeNativeElement!;
@@ -97,12 +123,14 @@ describe('TransferPage', () => {
   beforeEach(() => {
     list.mockReset();
     list.mockReturnValue(of([PERSONAL, SAVINGS, BLOCKED]));
+    products.mockReset();
+    products.mockReturnValue(of(MOCK_PRODUCTS));
     transfer.mockReset();
     transfer.mockReturnValue(of(TRANSFER));
     TestBed.configureTestingModule({
       providers: [
         provideRouter([{ path: 'transfer', component: TransferPage }]),
-        { provide: AccountsApi, useValue: { list } },
+        { provide: AccountsApi, useValue: { list, products } },
         { provide: PaymentsApi, useValue: { transfer } },
       ],
     });
@@ -132,7 +160,7 @@ describe('TransferPage', () => {
     });
 
     it('?from= with a blocked or unknown account falls back to the first active one', async () => {
-      await render(`/transfer?from=${BLOCKED.id}`);
+      await render(`/transfer?from=${BLOCKED.id}&own=true`);
       expect(picker('From').textContent).toContain(PERSONAL.name);
     });
 
@@ -169,14 +197,6 @@ describe('TransferPage', () => {
 
       expect(picker('From').textContent).toContain(SAVINGS.name);
       expect(picker('To').textContent).toContain(PERSONAL.name);
-    });
-
-    it('"To someone else" is not there yet', async () => {
-      await render();
-      const other = [...el.querySelectorAll('mat-button-toggle')].find((t) =>
-        t.textContent?.includes('To someone else'),
-      )!;
-      expect(other.classList).toContain('mat-button-toggle-disabled');
     });
 
     it('with fewer than two active accounts it offers to open one', async () => {
@@ -384,9 +404,237 @@ describe('TransferPage', () => {
       expect(el.querySelector('mat-error')).toBeNull();
     });
   });
+
+  describe('to someone else', () => {
+    const fillRecipient = async (name = 'Jan Kowalski', iban = JAN_IBAN) => {
+      await type('recipientName', name);
+      await type('iban', iban);
+    };
+
+    it('US-11 opens by default, with name and IBAN instead of the To list', async () => {
+      await render('/transfer');
+
+      expect(text()).toContain('Send money to another Trio Bank customer');
+      expect(input('recipientName')).not.toBeNull();
+      expect(input('iban')).not.toBeNull();
+      expect(picker('To')).toBeNull();
+      expect(input('title').placeholder).toBe('Funds transfer');
+    });
+
+    it('?from= with a savings account opens "To my account" (BR-14)', async () => {
+      await render(`/transfer?from=${SAVINGS.id}`);
+      expect(picker('To')).not.toBeNull();
+      expect(picker('From').textContent).toContain(SAVINGS.name);
+    });
+
+    it('BR-14 a savings account is in the From list, but locked with the reason', async () => {
+      await render('/transfer');
+      const options = await openList('From');
+      const savings = options.find((o) => o.textContent?.includes(SAVINGS.name))!;
+
+      expect(savings.textContent).toContain('Only to your own accounts');
+      expect(savings.getAttribute('aria-disabled')).toBe('true');
+    });
+
+    it('with only a savings account it explains why it cannot pay someone', async () => {
+      list.mockReturnValue(of([SAVINGS, BLOCKED]));
+      await render('/transfer');
+
+      expect(text()).toContain('Savings accounts send money only to your own accounts');
+      expect(el.querySelector('form')).toBeNull();
+    });
+
+    it('switching modes swaps the fields and keeps the amount', async () => {
+      await render('/transfer');
+      await type('amount', '50');
+      [...el.querySelectorAll<HTMLButtonElement>('.hero-toggle button')]
+        .find((b) => b.textContent?.includes('To my account'))!
+        .click();
+      await settle();
+
+      expect(picker('To')).not.toBeNull();
+      expect(input('iban')).toBeNull();
+      expect(input('amount').value).toBe('50');
+    });
+
+    it.each([
+      ['', 'Enter the account number of the recipient.'],
+      ['PL12 3456', 'A Polish account number is PL and 26 digits.'],
+      ['PL18 9990 0012 1000 0000 0000 0003', 'This number has a typo: check the digits.'],
+      [PERSONAL.iban, 'This is the account you send from.'],
+    ])('the IBAN "%s" → "%s", nothing is sent', async (iban, message) => {
+      await render('/transfer');
+      await fillRecipient('Jan Kowalski', iban);
+      await toConfirm();
+
+      expect(text()).toContain(message);
+      expect(text()).not.toContain('Check and confirm');
+    });
+
+    it('BR-17 the recipient name is required and at most 140 characters', async () => {
+      await render('/transfer');
+      await fillRecipient('   ');
+      await toConfirm();
+      expect(text()).toContain('Enter the name of the recipient.');
+
+      await type('recipientName', 'x'.repeat(141));
+      expect(text()).toContain('At most 140 characters.');
+    });
+
+    it('the IBAN is grouped by 4 while typing, in capitals', async () => {
+      await render('/transfer');
+      await type('iban', 'pl18999000121000');
+      expect(input('iban').value).toBe('PL18 9990 0012 1000');
+    });
+
+    it('26 digits get "PL" in front when leaving the field', async () => {
+      await render('/transfer');
+      await type('iban', JAN_IBAN.slice(2));
+      input('iban').dispatchEvent(new Event('blur'));
+      await settle();
+
+      expect(input('iban').value).toBe('PL18 9990 0012 1000 0000 0000 0002');
+    });
+
+    it('TC-23 confirmation → T1 with the name and the IBAN without spaces → "Money sent"', async () => {
+      transfer.mockReturnValue(of(INTERNAL));
+      await render('/transfer');
+      await fillRecipient('  Jan Kowalski ');
+      await toConfirm('150');
+
+      expect(text()).toContain('Jan Kowalski');
+      expect(text()).toContain('PL18 9990 0012 1000 0000 0000 0002');
+      expect(text()).toContain('Funds transfer');
+      await press('Confirm');
+
+      expect(transfer).toHaveBeenCalledWith(
+        {
+          sourceAccountId: PERSONAL.id,
+          targetIban: JAN_IBAN,
+          recipientName: 'Jan Kowalski',
+          amount: '150.00',
+        },
+        expect.stringMatching(UUID),
+      );
+      expect(text()).toContain('Money sent');
+      expect(text()).toContain('TB202611290000000051');
+    });
+
+    it('the Summary shows only my balance after, not the recipient one', async () => {
+      await render('/transfer');
+      await type('amount', '150');
+
+      expect(el.querySelector('[data-testid=from-after]')?.textContent?.trim()).toBe(
+        formatMoney(String(Number(PERSONAL.balance) - 150)),
+      );
+      expect(el.querySelector('[data-testid=to-after]')).toBeNull();
+    });
+
+    it.each([
+      ['TC-27', 'RECIPIENT_ACCOUNT_NOT_FOUND', 'No Trio Bank account exists with this number.'],
+      [
+        'TC-26',
+        'EXTERNAL_TRANSFER_NOT_SUPPORTED',
+        'Transfers to other banks are not available yet.',
+      ],
+      [
+        'TC-28',
+        'RECIPIENT_ACCOUNT_UNAVAILABLE',
+        'The recipient account cannot receive money right now.',
+      ],
+    ])('%s %s goes back to the form, under the IBAN field', async (_, code, message) => {
+      await render('/transfer');
+      transfer.mockReturnValue(throwError(() => problem(code)));
+      await fillRecipient();
+      await toConfirm();
+      await press('Confirm');
+
+      expect(text()).not.toContain('Check and confirm');
+      expect(el.querySelector('mat-error')?.textContent).toContain(message);
+      expect(document.activeElement).toBe(input('iban'));
+    });
+
+    it('a new IBAN clears the server error, and the next send has a new key', async () => {
+      await render('/transfer');
+      transfer.mockReturnValueOnce(throwError(() => problem('RECIPIENT_ACCOUNT_NOT_FOUND')));
+      transfer.mockReturnValueOnce(of(INTERNAL));
+      await fillRecipient();
+      await toConfirm();
+      await press('Confirm');
+
+      await type('iban', 'PL88999000121000000000000003'); // the user fixed a digit
+      expect(el.querySelector('mat-error')).toBeNull();
+      await press('Next');
+      await press('Confirm');
+
+      const [first, second] = transfer.mock.calls.map(([, key]) => key as string);
+      expect(second).not.toBe(first);
+      expect(text()).toContain('Money sent');
+    });
+
+    it('TC-29 field errors of a 400 are shown under their fields', async () => {
+      await render('/transfer');
+      transfer.mockReturnValue(
+        throwError(() =>
+          problem('VALIDATION_ERROR', 400, [
+            { field: 'recipientName', code: 'TOO_LONG', message: '' },
+          ]),
+        ),
+      );
+      await fillRecipient();
+      await toConfirm();
+      await press('Confirm');
+
+      expect(el.querySelector('mat-error')?.textContent).toContain('Too long.');
+    });
+
+    it.each([
+      ['TC-24', 'INSUFFICIENT_FUNDS', 'You do not have enough money on this account.'],
+      [
+        'TC-25',
+        'TRANSFER_POLICY_VIOLATION',
+        'From this account you can only send money to your own accounts.',
+      ],
+    ])('%s %s stays a banner on the confirmation', async (_, code, message) => {
+      await render('/transfer');
+      transfer.mockReturnValue(throwError(() => problem(code)));
+      await fillRecipient();
+      await toConfirm();
+      await press('Confirm');
+
+      expect(text()).toContain('Check and confirm');
+      expect(el.querySelector('[role=alert]')?.textContent).toContain(message);
+    });
+
+    it('the mode switch is locked on the confirmation', async () => {
+      await render('/transfer');
+      await fillRecipient();
+      await toConfirm();
+
+      const toggles = [...el.querySelectorAll<HTMLButtonElement>('.hero-toggle button')];
+      expect(toggles.every((b) => b.disabled)).toBe(true);
+    });
+  });
 });
 
 describe('transfer rules', () => {
+  it('BR-17 recipient name: required, 140 after trimming is the limit', () => {
+    const name = (value: string) =>
+      recipientNameValidator(new FormControl(value, { nonNullable: true }));
+    expect(name('  ')).toEqual({ required: true });
+    expect(name(` ${'x'.repeat(140)} `)).toBeNull();
+    expect(name('x'.repeat(141))).not.toBeNull();
+  });
+
+  it.each([
+    ['pl1899', 6, 'PL18 99', 7],
+    ['PL18 9990 0012', 14, 'PL18 9990 0012', 14],
+    ['PL18 99X90', 8, 'PL18 99X9 0', 8], // typed in the middle: the caret stays after the X
+    ['PL189990', 4, 'PL18 9990', 4], // after a full group the caret stays before the space
+  ])('formatIbanInput(%s, %i) → %s, caret %i', (raw, caret, value, newCaret) => {
+    expect(formatIbanInput(raw, caret)).toEqual({ value, caret: newCaret });
+  });
+
   it('BR-16 title: empty is fine, 140 after trimming is the limit', () => {
     expect(titleValidator(new FormControl('', { nonNullable: true }))).toBeNull();
     expect(
