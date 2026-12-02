@@ -2,6 +2,7 @@ package com.triobank.account;
 
 import com.triobank.account.dto.AccountDto;
 import com.triobank.account.dto.AccountMapper;
+import com.triobank.account.dto.AdminAccountDto;
 import com.triobank.account.dto.OpenAccountRequest;
 import com.triobank.account.dto.RenameAccountRequest;
 import com.triobank.audit.AuditAction;
@@ -26,11 +27,13 @@ import jakarta.persistence.EntityManager;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -110,6 +113,25 @@ public class AccountService {
         return accounts.findAllOfCustomer(customerId).stream()
                 .map(AccountMapper::toDto)
                 .toList();
+    }
+
+    /**
+     * All accounts of the customer, blocked ones too, in the same order as the customer sees them.
+     * An unknown customer simply has none.
+     */
+    @Transactional(readOnly = true)
+    public List<AdminAccountDto> listForAdmin(UUID customerId) {
+        return accounts.findAllOfCustomer(customerId).stream().map(AccountMapper::toAdminDto).toList();
+    }
+
+    /** How many accounts each customer has; customers without accounts are left out of the map. */
+    @Transactional(readOnly = true)
+    public Map<UUID, Long> countByCustomers(Collection<UUID> customerIds) {
+        if (customerIds.isEmpty()) {
+            return Map.of();
+        }
+        return accounts.countByCustomerIds(customerIds).stream()
+                .collect(Collectors.toMap(row -> (UUID) row[0], row -> (Long) row[1]));
     }
 
     /**

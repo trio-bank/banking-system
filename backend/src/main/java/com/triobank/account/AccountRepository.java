@@ -96,4 +96,11 @@ public interface AccountRepository extends JpaRepository<Account, UUID> {
     @Query(value = "SELECT id FROM accounts WHERE id IN (:ids) ORDER BY id FOR UPDATE", nativeQuery = true)
     List<UUID> lockForUpdate(@Param("ids") Collection<UUID> ids);
 
+    /** Pairs of customer id and number of their accounts, for customers that have any. */
+    @Query("""
+            select a.customer.id, count(a) from Account a
+            where a.customer.id in :customerIds
+            group by a.customer.id""")
+    List<Object[]> countByCustomerIds(@Param("customerIds") Collection<UUID> customerIds);
+
 }

@@ -27,4 +27,12 @@ public final class AccountMapper {
                 account.getOpenedAt());
     }
 
+    /** Same as {@link #toDto}, plus the owner and the block reason. */
+    public static AdminAccountDto toAdminDto(Account account) {
+        AccountDto dto = toDto(account);
+        return new AdminAccountDto(dto.id(), dto.iban(), dto.name(), dto.type(), dto.productCode(), dto.productName(),
+                dto.currency(), dto.balance(), dto.status(), dto.interestRate(), dto.accruedInterest(), dto.openedAt(),
+                account.getCustomer().getId(), account.getStatusReason());
+    }
+
 }
