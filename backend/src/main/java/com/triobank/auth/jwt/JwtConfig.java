@@ -1,6 +1,8 @@
 package com.triobank.auth.jwt;
 
 import com.triobank.auth.LockoutProperties;
+import com.triobank.auth.UserStatusCache;
+import com.triobank.auth.UserStatusCheckProperties;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -23,7 +25,7 @@ import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
  * with an {@code Authorization: Bearer} header.
  */
 @Configuration(proxyBeanMethods = false)
-@EnableConfigurationProperties({JwtProperties.class, LockoutProperties.class})
+@EnableConfigurationProperties({JwtProperties.class, LockoutProperties.class, UserStatusCheckProperties.class})
 public class JwtConfig {
 
     @Bean
@@ -34,7 +36,7 @@ public class JwtConfig {
     }
 
     @Bean
-    JwtDecoder jwtDecoder(JwtProperties properties, Clock clock) {
+    JwtDecoder jwtDecoder(JwtProperties properties, Clock clock, UserStatusCache statuses) {
         NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(properties.secretKey())
                 .macAlgorithm(MacAlgorithm.HS256)
                 .build();
@@ -42,7 +44,8 @@ public class JwtConfig {
         JwtTimestampValidator timestamps = new JwtTimestampValidator(Duration.ZERO);
         timestamps.setClock(clock);
         JwtClaimValidator<Instant> hasExpiry = new JwtClaimValidator<>(JwtClaimNames.EXP, Objects::nonNull);
-        decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(timestamps, hasExpiry));
+        decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(
+                timestamps, hasExpiry, new ActiveUserValidator(statuses)));
         return decoder;
     }
 

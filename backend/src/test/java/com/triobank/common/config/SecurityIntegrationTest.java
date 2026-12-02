@@ -12,7 +12,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.triobank.AbstractIntegrationTest;
+import com.triobank.TestDataFactory;
 import com.triobank.auth.Role;
+import com.triobank.auth.User;
+import com.triobank.auth.UserRepository;
 import com.triobank.auth.jwt.JwtProperties;
 import com.triobank.auth.jwt.JwtService;
 import java.nio.charset.StandardCharsets;
@@ -22,6 +25,7 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.UUID;
 import javax.crypto.spec.SecretKeySpec;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
@@ -35,7 +39,6 @@ class SecurityIntegrationTest extends AbstractIntegrationTest {
 
     private static final String ME = "/api/v1/test-security/me";
     private static final String ADMIN_PING = "/api/v1/admin/test-security/ping";
-    private static final UUID USER_ID = UUID.randomUUID();
     private static final UUID CUSTOMER_ID = UUID.randomUUID();
     private static final MediaType PROBLEM_JSON = MediaType.APPLICATION_PROBLEM_JSON;
 
@@ -50,6 +53,17 @@ class SecurityIntegrationTest extends AbstractIntegrationTest {
 
     @Autowired
     private PasswordEncoder passwordEncoder;
+
+    @Autowired
+    private UserRepository users;
+
+    // a real user: tokens of unknown users are rejected
+    private UUID userId;
+
+    @BeforeEach
+    void createUser() {
+        userId = users.save(new User(TestDataFactory.uniqueEmail(), "not-used", Role.CUSTOMER)).getId();
+    }
 
     @Test
     void requestWithoutTokenGets401ProblemDetails() throws Exception {
@@ -69,7 +83,7 @@ class SecurityIntegrationTest extends AbstractIntegrationTest {
         String token = customerToken();
         // swap the role in the payload while keeping the original signature
         String[] parts = token.split("\\.");
-        String adminToken = jwtService.issue(USER_ID, Role.ADMIN, null).value();
+        String adminToken = jwtService.issue(userId, Role.ADMIN, null).value();
         String tampered = parts[0] + "." + adminToken.split("\\.")[1] + "." + parts[2];
 
         expectUnauthenticated(mockMvc.perform(get(ADMIN_PING).header(HttpHeaders.AUTHORIZATION, bearer(tampered))));
@@ -80,7 +94,7 @@ class SecurityIntegrationTest extends AbstractIntegrationTest {
         JwtEncoder foreignEncoder = NimbusJwtEncoder.withSecretKey(new SecretKeySpec(
                 "some-other-secret-0123456789abcdef".getBytes(StandardCharsets.UTF_8), "HmacSHA256")).build();
         String token = new JwtService(foreignEncoder, jwtProperties, Clock.systemUTC())
-                .issue(USER_ID, Role.ADMIN, null).value();
+                .issue(userId, Role.ADMIN, null).value();
 
         expectUnauthenticated(mockMvc.perform(get(ADMIN_PING).header(HttpHeaders.AUTHORIZATION, bearer(token))));
     }
@@ -88,7 +102,7 @@ class SecurityIntegrationTest extends AbstractIntegrationTest {
     @Test
     void TC42_expiredTokenGets401() throws Exception {
         Clock longAgo = Clock.fixed(Instant.now().minus(Duration.ofMinutes(31)), ZoneOffset.UTC);
-        String token = new JwtService(jwtEncoder, jwtProperties, longAgo).issue(USER_ID, Role.ADMIN, null).value();
+        String token = new JwtService(jwtEncoder, jwtProperties, longAgo).issue(userId, Role.ADMIN, null).value();
 
         expectUnauthenticated(mockMvc.perform(get(ADMIN_PING).header(HttpHeaders.AUTHORIZATION, bearer(token))));
     }
@@ -113,7 +127,7 @@ class SecurityIntegrationTest extends AbstractIntegrationTest {
     void currentUserOfCustomerComesFromToken() throws Exception {
         mockMvc.perform(get(ME).header(HttpHeaders.AUTHORIZATION, bearer(customerToken())))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.userId").value(USER_ID.toString()))
+                .andExpect(jsonPath("$.userId").value(userId.toString()))
                 .andExpect(jsonPath("$.role").value("CUSTOMER"))
                 .andExpect(jsonPath("$.customerId").value(CUSTOMER_ID.toString()));
     }
@@ -191,11 +205,11 @@ class SecurityIntegrationTest extends AbstractIntegrationTest {
     }
 
     private String customerToken() {
-        return jwtService.issue(USER_ID, Role.CUSTOMER, CUSTOMER_ID).value();
+        return jwtService.issue(userId, Role.CUSTOMER, CUSTOMER_ID).value();
     }
 
     private String adminToken() {
-        return jwtService.issue(USER_ID, Role.ADMIN, null).value();
+        return jwtService.issue(userId, Role.ADMIN, null).value();
     }
 
     private static String bearer(String token) {

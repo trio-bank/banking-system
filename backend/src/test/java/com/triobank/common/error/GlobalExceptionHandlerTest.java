@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
+import com.triobank.auth.UserStatusCache;
 import com.triobank.auth.jwt.JwtConfig;
 import com.triobank.common.config.SecurityConfig;
 import com.triobank.common.web.TraceIdFilter;
@@ -31,6 +32,7 @@ import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -58,6 +60,10 @@ class GlobalExceptionHandlerTest {
 
     @Autowired
     private MockMvc mvc;
+
+    // needed by the JWT decoder; requests here use @WithMockUser, so it is never called
+    @MockitoBean
+    private UserStatusCache userStatusCache;
 
     @Test
     void apiExceptionIsRenderedAsProblemDetailWithExtensionFields() throws Exception {

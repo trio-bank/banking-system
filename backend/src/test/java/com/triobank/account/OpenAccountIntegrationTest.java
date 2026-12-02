@@ -11,8 +11,6 @@ import com.jayway.jsonpath.JsonPath;
 import com.triobank.AbstractIntegrationTest;
 import com.triobank.TestDataFactory.RegisteredCustomer;
 import com.triobank.TestDataFactory;
-import com.triobank.auth.Role;
-import com.triobank.auth.jwt.JwtService;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -23,7 +21,6 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MvcResult;
@@ -36,9 +33,6 @@ class OpenAccountIntegrationTest extends AbstractIntegrationTest {
 
     private static final String ACCOUNTS = "/api/v1/accounts";
     private static final String PRODUCTS = "/api/v1/account-products";
-
-    @Autowired
-    private JwtService jwtService;
 
     private RegisteredCustomer anna;
     private String annaBearer;
@@ -222,7 +216,7 @@ class OpenAccountIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     void adminCannotOpenAccounts() throws Exception {
-        String admin = TestDataFactory.bearer(jwtService.issue(UUID.randomUUID(), Role.ADMIN, null).value());
+        String admin = newAdminBearer();
 
         open(admin, "PERSONAL_STANDARD", null)
                 .andExpect(status().isForbidden())
