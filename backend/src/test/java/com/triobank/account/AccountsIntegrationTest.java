@@ -11,8 +11,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.triobank.AbstractIntegrationTest;
 import com.triobank.TestDataFactory.RegisteredCustomer;
 import com.triobank.TestDataFactory;
-import com.triobank.auth.Role;
-import com.triobank.auth.jwt.JwtService;
 import com.triobank.common.iban.IbanGenerator;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -29,9 +27,6 @@ class AccountsIntegrationTest extends AbstractIntegrationTest {
     private static final String ACCOUNTS = "/api/v1/accounts";
     private static final UUID PERSONAL_STANDARD = UUID.fromString("00000000-0000-4000-8000-000000000101");
     private static final UUID SAVINGS_STANDARD = UUID.fromString("00000000-0000-4000-8000-000000000102");
-
-    @Autowired
-    private JwtService jwtService;
 
     @Autowired
     private IbanGenerator ibanGenerator;
@@ -112,7 +107,7 @@ class AccountsIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     void adminGets403OnCustomerEndpoints() throws Exception {
-        String admin = TestDataFactory.bearer(jwtService.issue(UUID.randomUUID(), Role.ADMIN, null).value());
+        String admin = newAdminBearer();
 
         mockMvc.perform(get(ACCOUNTS).header(HttpHeaders.AUTHORIZATION, admin))
                 .andExpect(status().isForbidden())

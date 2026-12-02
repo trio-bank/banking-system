@@ -1,5 +1,9 @@
 package com.triobank;
 
+import com.triobank.auth.Role;
+import com.triobank.auth.User;
+import com.triobank.auth.UserRepository;
+import com.triobank.auth.jwt.JwtService;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -30,6 +34,12 @@ public abstract class AbstractIntegrationTest {
     @Autowired
     protected MutableClock clock;
 
+    @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
+    private JwtService tokenIssuer;
+
     protected JdbcTemplate jdbc;
 
     protected TestDataFactory data;
@@ -47,6 +57,15 @@ public abstract class AbstractIntegrationTest {
     @AfterEach
     void resetClock() {
         clock.reset();
+    }
+
+    /**
+     * Saves a new admin and returns a ready {@code Authorization} header value for them.
+     * Tokens must belong to a real user, because every request checks that the user still exists.
+     */
+    protected String newAdminBearer() {
+        User admin = userRepository.save(new User(TestDataFactory.uniqueEmail(), "not-used", Role.ADMIN));
+        return TestDataFactory.bearer(tokenIssuer.issue(admin.getId(), Role.ADMIN, null).value());
     }
 
     /**
