@@ -7,6 +7,7 @@ import com.jayway.jsonpath.JsonPath;
 import java.math.BigInteger;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.springframework.http.MediaType;
@@ -24,7 +25,10 @@ public final class TestDataFactory {
     public static final String FIRST_NAME = "Anna";
     public static final String LAST_NAME = "Nowak";
     public static final LocalDate ADULT_BIRTH_DATE = LocalDate.of(1990, 5, 14);
+    
 
+    public static final Set<String> RESERVED_PESELS = Set.of("90051412343", "85110356782", "01222843219");
+    
     private static final AtomicInteger PESEL_SERIAL = new AtomicInteger(1000);
 
     public record RegisteredCustomer(UUID userId, String customerNumber, String email, String password,
@@ -109,8 +113,13 @@ public final class TestDataFactory {
     }
 
     /** A valid PESEL of an adult born on {@link #ADULT_BIRTH_DATE}; every call gives a new number. */
+    
     public static String uniquePesel() {
-        return pesel(ADULT_BIRTH_DATE, PESEL_SERIAL.incrementAndGet());
+        String pesel;
+        do {
+            pesel = pesel(ADULT_BIRTH_DATE, PESEL_SERIAL.incrementAndGet());
+        } while (RESERVED_PESELS.contains(pesel));
+        return pesel;
     }
 
     /** A valid PESEL of a person who is 17 today. */
