@@ -22,12 +22,8 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-/**
- * Ownership and role checks on the real customer endpoints (docs/09-testing.md §4.3, TC-40…43).
- * Token and role mechanics are in SecurityIntegrationTest; here every customer endpoint is called by the wrong person.
- * The admin endpoints (D1…D15) do not exist yet: "customer token on an admin endpoint" is checked in
- * SecurityIntegrationTest.TC41 with a test controller. Add the real admin endpoints to this class in sprint 4.
- */
+
+
 class SecurityIsolationIntegrationTest extends ApiTestBase {
 
     /** Ids of the resource that is being attacked, and a valid IBAN to use as a transfer target. */
@@ -117,19 +113,16 @@ class SecurityIsolationIntegrationTest extends ApiTestBase {
 
     // ------------------------------------------------------------------ TC-43
 
-    /**
-     * The token is taken right after login and has not been used before the block, so a cache of user statuses
-     * (planned for sprint 4, "within 30 s") can't hide the result. If this fails, the filter only checks that the
-     * user exists and not the status: raise a [BUG] and link it to the sprint 4 security hardening task.
-     */
+   
     @Test
     @Tag("TC-43")
-    void TC43_tokenOfBlockedUser_isRejected() throws Exception {
-        Customer customer = api.newCustomer();
+    void TC43_tokenOfBlockedUser_isRejectedWhenTheStatusIsNotCached() throws Exception {
+        TestDataFactory.RegisteredCustomer registered = data.registerCustomer();
+        String token = data.loginAndGetToken(registered.email(), registered.password());
 
-        jdbc.update("UPDATE users SET status = 'BLOCKED' WHERE id = ?", customer.userId());
+        jdbc.update("UPDATE users SET status = 'BLOCKED' WHERE id = ?", registered.userId());
 
-        assertProblem(api.accounts(customer.token()), 401, "UNAUTHENTICATED");
+        assertProblem(api.accounts(token), 401, "UNAUTHENTICATED");
     }
 
     private static MockHttpServletRequestBuilder cash(String operation, Target target) {
