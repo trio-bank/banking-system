@@ -224,6 +224,35 @@ class TransferToCustomerIntegrationTest extends ApiTestBase {
                 .andExpect(jsonPath("$.errors[0].field").value("recipientName"));
     }
 
+     @ParameterizedTest
+    @ValueSource(strings = {"0", "0.00", "-5.00", "10.001", "1000000.01"})
+    @Tag("TC-29")
+    void TC29_invalidAmount_isFieldError(String amount) throws Exception {
+        Customer a = api.newCustomerWithBalance("100.00");
+        Customer b = api.newCustomer();
+
+        api.transfer(a.token(), a.personalAccountId(), b.iban(), RECIPIENT_NAME, null, amount, newKey())
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.errors[0].field").value("amount"));
+
+        assertThat(api.balance(a.token(), a.personalAccountId())).isEqualByComparingTo("100.00");
+        assertThat(api.balance(b.token(), b.personalAccountId())).isEqualByComparingTo("0.00");
+    }
+
+    /** BR-09: the IBAN checksum is checked before anything else happens. */
+    @Test
+    @Tag("TC-29")
+    void TC29_ibanWithWrongChecksum_isFieldError() throws Exception {
+        Customer a = api.newCustomerWithBalance("100.00");
+
+        api.transfer(a.token(), a.personalAccountId(), "PL45999000121000000000000002", RECIPIENT_NAME, null,
+                        "10.00", newKey())
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].field").value("targetIban"))
+                .andExpect(jsonPath("$.errors[0].code").value("INVALID_CHECKSUM"));
+    }
+
     // ----------------------------------------------------------------- helpers
 
     private ResultActions transfer(Customer from, String targetIban, String amount) throws Exception {
