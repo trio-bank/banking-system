@@ -1,6 +1,6 @@
 package com.triobank.common.config;
 
-import com.triobank.auth.JwtService;
+import com.triobank.auth.jwt.JwtService;
 import jakarta.servlet.DispatcherType;
 import java.time.Duration;
 import java.util.List;
@@ -19,6 +19,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
+import org.springframework.security.web.util.matcher.AnyRequestMatcher;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -28,7 +30,7 @@ import org.springframework.web.servlet.HandlerExceptionResolver;
  * Stateless JWT security: no sessions and no cookies, so CSRF protection is not needed.
  */
 @Configuration(proxyBeanMethods = false)
-@EnableConfigurationProperties(CorsProperties.class)
+@EnableConfigurationProperties({CorsProperties.class, SecurityHeadersProperties.class})
 public class SecurityConfig {
 
     private static final String[] PUBLIC_POSTS = {
@@ -53,10 +55,27 @@ public class SecurityConfig {
             "/api/v1/transactions/**"
     };
 
+    private static final long HSTS_MAX_AGE_SECONDS = Duration.ofDays(365).toSeconds();
+
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http, SecurityProblemHandler problems) throws Exception {
+    SecurityFilterChain securityFilterChain(HttpSecurity http, SecurityProblemHandler problems,
+                                            SecurityHeadersProperties headerSettings) throws Exception {
         return http
                 .csrf(AbstractHttpConfigurer::disable)
+                .headers(headers -> headers
+                        .contentTypeOptions(Customizer.withDefaults())
+                        .frameOptions(frame -> frame.deny())
+                        .referrerPolicy(referrer -> referrer.policy(ReferrerPolicy.NO_REFERRER))
+                        .httpStrictTransportSecurity(hsts -> {
+                            if (headerSettings.hsts()) {
+                                // TLS ends at the proxy in front of us, so the request itself may look like plain HTTP
+                                hsts.requestMatcher(AnyRequestMatcher.INSTANCE)
+                                        .maxAgeInSeconds(HSTS_MAX_AGE_SECONDS)
+                                        .includeSubDomains(false);
+                            } else {
+                                hsts.disable();
+                            }
+                        }))
                 .cors(Customizer.withDefaults())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth

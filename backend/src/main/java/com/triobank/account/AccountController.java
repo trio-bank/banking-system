@@ -7,6 +7,9 @@ import com.triobank.common.web.AuthenticatedUser;
 import com.triobank.common.web.CurrentUser;
 import com.triobank.common.web.PageResponse;
 import com.triobank.ledger.dto.AccountHistoryItemDto;
+import com.triobank.ledger.dto.Direction;
+import com.triobank.ledger.dto.HistoryFilter;
+import com.triobank.ledger.transaction.TransactionType;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -18,8 +21,11 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import java.net.URI;
+import java.time.LocalDate;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -105,9 +111,12 @@ public class AccountController {
 
     @Operation(summary = "Account history",
             description = "Operations on one of the caller's accounts, newest first, one page at a time. "
-                    + "For cash, interest and tax the other party is \"Trio Bank\" without an IBAN.")
+                    + "For cash, interest and tax the other party is \"Trio Bank\" without an IBAN. "
+                    + "Filters are optional and combine: from/to are whole days in Warsaw time, "
+                    + "type can be repeated (?type=OWN_TRANSFER&type=INTERNAL_TRANSFER).")
     @ApiResponse(responseCode = "200", description = "One page of the history")
-    @ApiResponse(responseCode = "400", description = "VALIDATION_ERROR: page below 0, size outside 1-100",
+    @ApiResponse(responseCode = "400", description = "VALIDATION_ERROR: page below 0, size outside 1-100, "
+            + "to before from; MALFORMED_REQUEST: unknown direction or type, date not in yyyy-MM-dd",
             content = @Content(mediaType = "application/problem+json",
                     schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "401", description = "UNAUTHENTICATED",
@@ -123,10 +132,19 @@ public class AccountController {
     public PageResponse<AccountHistoryItemDto> history(
             @Parameter(hidden = true) @CurrentUser AuthenticatedUser caller,
             @PathVariable UUID accountId,
+            @Parameter(description = "First day, inclusive, e.g. 2026-11-01")
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @Parameter(description = "Last day, inclusive; not before from")
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @Parameter(description = "Only incoming or only outgoing; both when left out")
+            @RequestParam(required = false) Direction direction,
+            @Parameter(description = "Only these types; all when left out")
+            @RequestParam(name = "type", required = false) Set<TransactionType> types,
             @Parameter(description = "Page number, from 0") @RequestParam(defaultValue = "0") @Min(0) int page,
             @Parameter(description = "Page size, 1-100") @RequestParam(defaultValue = "20") @Min(1) @Max(100)
             int size) {
-        return accountService.getHistory(caller.customerId(), accountId, page, size);
+        return accountService.getHistory(caller.customerId(), accountId,
+                new HistoryFilter(from, to, direction, types), page, size);
     }
 
     @Operation(summary = "Rename an account",

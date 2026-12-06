@@ -62,7 +62,7 @@ describe('AtmPage', () => {
   it('US-15 the switch opens the withdrawal with an empty form, and back', async () => {
     await render();
     const toggle = (label: string) =>
-      [...el.querySelectorAll<HTMLButtonElement>('.mode button')].find((b) =>
+      [...el.querySelectorAll<HTMLButtonElement>('.hero-toggle button')].find((b) =>
         b.textContent?.includes(label),
       )!;
     const amount = () => el.querySelector<HTMLInputElement>('input[formcontrolname=amount]')!;
@@ -80,6 +80,23 @@ describe('AtmPage', () => {
     fixture.detectChanges();
     expect(operation()?.kind()).toBe('deposit');
     expect(amount().value).toBe('');
+  });
+
+  it('switching Deposit / Withdraw keeps the chosen account', async () => {
+    const second: AccountDto = { ...PERSONAL, id: 'second', name: 'Second personal' };
+    list.mockReturnValue(of([PERSONAL, second, BLOCKED]));
+    await render();
+    operation()!.accountPicked.emit(second.id); // what the select does when one is picked
+    fixture.detectChanges();
+
+    [...el.querySelectorAll<HTMLButtonElement>('.hero-toggle button')]
+      .find((b) => b.textContent?.includes('Withdraw'))!
+      .click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(operation()?.kind()).toBe('withdrawal');
+    expect(el.querySelector('mat-select-trigger')?.textContent).toContain('Second personal');
   });
 
   it('without an active personal account it says so and offers to open one', async () => {

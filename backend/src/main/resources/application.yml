@@ -29,6 +29,10 @@ security:
   jwt:
     secret: ${JWT_SECRET}         # required, >= 32 bytes
     ttl: PT30M
+  status-check:
+    ttl: PT30S                    # max 30 s; how late a block reaches existing tokens
+  headers:
+    hsts: false                   # on in demo only, where HTTPS is guaranteed
   lockout:
     max-attempts: 5
     duration: PT15M

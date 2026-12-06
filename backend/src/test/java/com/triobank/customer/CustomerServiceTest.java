@@ -101,4 +101,10 @@ class CustomerServiceTest {
         return new CustomerService(customers, clock, new BankProperties("99900012", "PLN", WARSAW));
     }
 
+    @Test
+    void likeWildcardsAreEscaped() {
+        assertThat(CustomerService.escapeLike("50%_off!")).isEqualTo("50!%!_off!!");
+        assertThat(CustomerService.escapeLike("anna")).isEqualTo("anna");
+    }
+
 }

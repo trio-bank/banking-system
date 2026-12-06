@@ -1,6 +1,7 @@
 package com.triobank.customer;
 
 import com.triobank.auth.User;
+import com.triobank.auth.UserStatus;
 import com.triobank.common.config.BankProperties;
 import com.triobank.common.error.ApiException;
 import com.triobank.common.error.ErrorCode;
@@ -10,7 +11,12 @@ import com.triobank.customer.dto.CustomerMapper;
 import com.triobank.customer.dto.CustomerProfileDto;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.EnumSet;
+import java.util.Locale;
+import java.util.Set;
 import java.util.UUID;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -98,6 +104,35 @@ public class CustomerService {
 
     private static String blankToNull(String value) {
         return value == null || value.isBlank() ? null : value.trim();
+    }
+
+    /**
+     * Customers for the admin search, with their user loaded, ordered by last name, first name, id.
+     *
+     * @param text   part of a name, "first last" name, email, customer number or PESEL, any case; null for all
+     * @param status only users with this status; null for all
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Page<Customer> search(String text, UserStatus status, Pageable pageable) {
+        String pattern = text == null ? "%" : "%" + escapeLike(text.toLowerCase(Locale.ROOT)) + "%";
+        Set<UserStatus> statuses = status == null ? EnumSet.allOf(UserStatus.class) : EnumSet.of(status);
+        return customers.search(pattern, statuses, pageable);
+    }
+
+    /**
+     * A customer with their user loaded, for the admin.
+     *
+     * @throws ApiException RESOURCE_NOT_FOUND if there is no such customer
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Customer getWithUser(UUID customerId) {
+        return customers.findWithUser(customerId)
+                .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "Customer not found."));
+    }
+
+    /** Makes {@code %} and {@code _} in the text match only themselves; {@code !} is the escape character. */
+    static String escapeLike(String text) {
+        return text.replace("!", "!!").replace("%", "!%").replace("_", "!_");
     }
 
 }

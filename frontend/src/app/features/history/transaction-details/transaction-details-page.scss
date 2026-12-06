@@ -1,0 +1,267 @@
+:host {
+  display: block;
+}
+
+p,
+dl,
+dd {
+  margin: 0;
+}
+
+// ---- Header ----
+app-page-hero {
+  // A see-through tint of the header's text: dark on yellow, light on charcoal.
+  --tint: color-mix(in srgb, var(--tb-hero-fg) 9%, transparent);
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: var(--mat-sys-label-large);
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--tb-hero-fg);
+    outline-offset: 2px;
+  }
+
+  mat-icon {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+  }
+}
+
+.hero-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.icon {
+  display: grid;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--tint);
+}
+
+h1 {
+  margin: 0;
+  min-width: 0;
+  font: var(--mat-sys-headline-small);
+  overflow-wrap: break-word;
+}
+
+// Same size as the balance on account details; never broken inside "1 050,00 zł".
+.amount {
+  font: var(--mat-sys-display-medium);
+  font-size: min(2.812rem, 11vw);
+  letter-spacing: -0.035em;
+  white-space: nowrap;
+}
+
+// Green on yellow fails contrast, so the header only shows the "+"; dark mode has room for it.
+.incoming {
+  color: light-dark(var(--tb-hero-fg), var(--tb-income));
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--tint);
+  font: var(--mat-sys-label-medium);
+  font-weight: 600;
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.soft {
+  opacity: 0.75;
+}
+
+.skeleton {
+  background-color: var(--tint);
+}
+
+.title-skeleton {
+  width: 220px;
+  height: 32px;
+}
+
+.amount-skeleton {
+  width: 180px;
+  height: 48px;
+}
+
+// ---- Below the header: cards overlap it by 28px (docs/07 §13.1) ----
+.below {
+  position: relative;
+  display: grid;
+  gap: 16px;
+  margin-top: -28px;
+}
+
+.card {
+  padding: 16px 16px 4px;
+  border-radius: 20px;
+  background: var(--tb-surface);
+  box-shadow: 0 16px 32px -20px var(--tb-card-shadow);
+}
+
+h2 {
+  margin: 0 0 4px;
+  font: var(--mat-sys-title-medium);
+  font-weight: 700;
+}
+
+// Phones: the label small on top, the value under it, like on the profile.
+dl > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 0;
+
+  & + div {
+    border-top: 1px solid var(--tb-line);
+  }
+}
+
+dt {
+  color: var(--tb-muted);
+  font: var(--mat-sys-body-small);
+}
+
+dd {
+  font-weight: 600;
+  overflow-wrap: break-word;
+}
+
+.muted {
+  display: block;
+  color: var(--tb-muted);
+  font: var(--mat-sys-body-small);
+  white-space: nowrap; // an IBAN in groups of 4 fits 360 px
+}
+
+.reference-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.reference {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+.copy {
+  display: grid;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: var(--tb-chip);
+  color: var(--tb-ink);
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--tb-ink);
+    outline-offset: 2px;
+  }
+
+  mat-icon {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+  }
+}
+
+.banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 8px 8px 16px;
+  border-left: 4px solid var(--mat-sys-error);
+  border-radius: 4px;
+  background: var(--mat-sys-error-container);
+  color: var(--mat-sys-on-error-container);
+}
+
+@media (min-width: 768px) {
+  h1 {
+    font: var(--mat-sys-headline-medium);
+  }
+
+  // Two cards side by side; label left, value right.
+  .below {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 20px;
+  }
+
+  .banner {
+    grid-column: 1 / -1;
+  }
+
+  .card {
+    padding: 20px 24px 8px;
+  }
+
+  dl > div {
+    flex-direction: row;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  dt {
+    font: var(--mat-sys-body-medium);
+  }
+
+  dd {
+    text-align: right;
+  }
+
+  .reference-row {
+    justify-content: flex-end;
+  }
+}

@@ -1,38 +1,61 @@
 :host {
   display: block;
-  max-width: 960px;
 }
 
-.back {
-  margin: 0 0 8px -12px;
+// ---- Header ----
+.hero-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
 
 h1 {
-  margin: 0 0 8px;
-  font: var(--mat-sys-headline-small);
+  margin: 0;
+  font: var(--mat-sys-display-small);
 }
 
-.mode {
-  margin: 8px 0 0;
-  // The chosen operation: yellow like the main button, bold, and a check mark,
-  // so it's clear without relying on color only.
-  --mat-button-toggle-selected-state-background-color: var(--mat-sys-primary-container);
-  --mat-button-toggle-selected-state-text-color: var(--mat-sys-on-primary-container);
-
-  .mat-button-toggle-checked {
-    font-weight: 600;
-  }
+// 75% of the header's text color is still above 7:1 in both themes.
+.subtitle {
+  margin: 4px 0 0;
+  opacity: 0.75;
 }
 
-.state {
+// ---- Below the header: cards overlap it by 28px (docs/07 §13.1) ----
+.below {
+  position: relative;
+  margin-top: -28px;
+}
+
+.card {
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: 16px;
-  padding: 16px 0;
+  padding: 20px 16px;
+  border-radius: 20px;
+  background: var(--tb-surface);
+  box-shadow: 0 16px 32px -20px var(--tb-card-shadow);
 }
 
 .empty p {
-  margin: 0 0 16px;
+  margin: 0;
+}
+
+.empty a {
+  align-self: flex-start;
+}
+
+.picker-skeleton {
+  height: 72px;
+  border-radius: 16px;
+}
+
+.chips-skeleton {
+  height: 44px;
+}
+
+.field-skeleton {
+  height: 64px;
+  border-radius: 14px;
 }
 
 // Same banner as on the dashboard.
@@ -46,4 +69,26 @@ h1 {
   border-radius: 4px;
   background: var(--mat-sys-error-container);
   color: var(--mat-sys-on-error-container);
+}
+
+@media (min-width: 768px) {
+  .hero-body {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+  }
+
+  h1 {
+    font: var(--mat-sys-display-medium);
+  }
+
+  .subtitle {
+    font: var(--mat-sys-body-large);
+  }
+
+  .card {
+    padding: 28px;
+  }
 }

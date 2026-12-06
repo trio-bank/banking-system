@@ -1,0 +1,78 @@
+<div class="bar" [formGroup]="form">
+  <mat-button-toggle-group
+    class="direction"
+    formControlName="direction"
+    aria-label="Show"
+    hideSingleSelectionIndicator
+  >
+    <mat-button-toggle value="">All</mat-button-toggle>
+    <mat-button-toggle value="INCOMING">Incoming</mat-button-toggle>
+    <mat-button-toggle value="OUTGOING">Outgoing</mat-button-toggle>
+  </mat-button-toggle-group>
+
+  <button
+    type="button"
+    class="more"
+    [class.on]="open()"
+    [attr.aria-expanded]="open()"
+    aria-controls="history-more-filters"
+    title="Filters"
+    (click)="open.set(!open())"
+  >
+    <mat-icon aria-hidden="true">tune</mat-icon>
+    <!-- Hidden on phones (icon only), but still the button's name for screen readers. -->
+    <span class="more-label">Filters</span>
+    <span class="sr-only phone-name">Filters</span>
+    @if (hiddenCount()) {
+      <span class="count">{{ hiddenCount() }}<span class="sr-only"> on</span></span>
+    }
+  </button>
+</div>
+
+@if (open()) {
+  <div class="panel" id="history-more-filters" [formGroup]="form">
+    <!-- Read-only: the days are picked in the calendar, so the end can't be before the start. -->
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="period">
+      <mat-label>Period</mat-label>
+      <mat-date-range-input
+        formGroupName="period"
+        [rangePicker]="picker"
+        [max]="today"
+        (click)="picker.open()"
+      >
+        <input matStartDate formControlName="start" placeholder="From" readonly />
+        <input matEndDate formControlName="end" placeholder="To" readonly />
+      </mat-date-range-input>
+      @if (hasPeriod()) {
+        <button
+          matIconSuffix
+          type="button"
+          class="field-button"
+          aria-label="Clear the period"
+          (click)="clearPeriod()"
+        >
+          <mat-icon>close</mat-icon>
+        </button>
+      }
+      <mat-datepicker-toggle matIconSuffix [for]="picker" />
+      <mat-date-range-picker #picker panelClass="tb-calendar" (closed)="periodPicked()" />
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="types">
+      <mat-label>Type</mat-label>
+      <mat-select
+        formControlName="types"
+        multiple
+        placeholder="All types"
+        panelClass="tb-select-panel"
+      >
+        @for (type of types(); track type) {
+          <mat-option [value]="type">{{ labels[type] ?? type }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    @if (anyActive()) {
+      <button type="button" class="clear" (click)="clear()">Clear all</button>
+    }
+  </div>
+}

@@ -1,0 +1,219 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+// All / Incoming / Outgoing: a pill on a soft grey track, the chosen side is a white chip.
+.direction {
+  flex: 1;
+  min-width: 0;
+  padding: 3px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--tb-chip);
+
+  --mat-button-toggle-shape: 999px;
+  --mat-button-toggle-height: 32px;
+  --mat-button-toggle-label-text-size: 0.8125rem;
+  --mat-button-toggle-divider-color: transparent;
+  --mat-button-toggle-background-color: transparent;
+  --mat-button-toggle-text-color: var(--tb-muted);
+  --mat-button-toggle-selected-state-background-color: var(--tb-surface);
+  --mat-button-toggle-selected-state-text-color: var(--tb-ink);
+
+  .mat-button-toggle {
+    flex: 1;
+    overflow: hidden;
+    border-radius: 999px;
+  }
+
+  // Less side padding than Material's 12px, so "Outgoing" fits at 360 px.
+  ::ng-deep .mat-button-toggle-label-content {
+    padding: 0 6px;
+  }
+
+  .mat-button-toggle-checked {
+    font-weight: 700;
+    box-shadow: 0 1px 3px rgb(0 0 0 / 15%);
+  }
+}
+
+// Phones: a round icon button with the count on its corner; ≥ 768px it gets its label.
+.more {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 1.5px solid var(--tb-line);
+  border-radius: 999px;
+  background: none;
+  color: var(--tb-ink);
+  font: var(--mat-sys-label-large);
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover,
+  &.on {
+    border-color: var(--tb-muted);
+  }
+
+  &.on {
+    background: var(--tb-chip);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--tb-ink);
+    outline-offset: 2px;
+  }
+
+  mat-icon {
+    width: 20px;
+    height: 20px;
+    font-size: 20px;
+  }
+}
+
+.more-label {
+  display: none;
+}
+
+// The label is hidden on phones, so a screen reader gets this copy instead.
+@media (min-width: 768px) {
+  .phone-name {
+    display: none;
+  }
+}
+
+// How many filters are on behind the button: yellow with black text in both themes.
+.count {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  display: grid;
+  min-width: 18px;
+  height: 18px;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--tb-brand);
+  color: var(--tb-on-brand);
+  font: var(--mat-sys-label-small);
+  font-weight: 700;
+}
+
+// Period and Type one under the other, compact; "Clear all" under them on the right.
+.panel {
+  display: grid;
+  align-items: start;
+  gap: 10px;
+
+  // Rounded like the rest of the cards and buttons, and lower than Material's 56px.
+  --mat-form-field-outlined-container-shape: 12px;
+  --mat-form-field-container-height: 44px;
+  --mat-form-field-container-vertical-padding: 10px;
+  --mat-form-field-container-text-size: 0.875rem;
+  --mat-form-field-outlined-label-text-size: 0.875rem;
+}
+
+mat-form-field {
+  width: 100%;
+}
+
+mat-date-range-input {
+  cursor: pointer;
+
+  input {
+    cursor: pointer;
+  }
+}
+
+.field-button {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--tb-muted);
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--tb-ink);
+  }
+}
+
+.clear {
+  justify-self: end;
+  height: 32px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--tb-ink);
+  font: var(--mat-sys-label-large);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--tb-ink);
+    outline-offset: 2px;
+  }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (min-width: 768px) {
+  .direction {
+    flex: none;
+    width: 320px;
+    --mat-button-toggle-height: 34px;
+    --mat-button-toggle-label-text-size: 0.875rem;
+  }
+
+  .more {
+    width: auto;
+    height: 40px;
+    margin-left: auto;
+    padding: 0 14px;
+  }
+
+  .more-label {
+    display: inline;
+  }
+
+  .count {
+    position: static;
+  }
+
+  // One row: Period, Type, Clear all, on a soft band inside the white history card.
+  // (Phones have no card there, so no band either: the fields line up with the switch.)
+  .panel {
+    grid-template-columns: 300px minmax(0, 260px) auto;
+    align-items: center;
+    padding: 12px;
+    border-radius: 16px;
+    background: var(--tb-background);
+  }
+}
