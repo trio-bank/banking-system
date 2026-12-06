@@ -1,0 +1,216 @@
+name: Deploy (demo)
+
+# docs/10-devops.md §5: push of a tag v* on main -> build images -> GitHub Container Registry
+# -> deploy to the VPS (docs/adr/0014-demo-hosting-provider.md) -> smoke test.
+# Rollback: run this workflow manually (Actions -> Deploy (demo) -> Run workflow) with an older tag.
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing release tag to (re)deploy, e.g. v0.3.0'
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-demo
+  cancel-in-progress: false
+
+env:
+  # the tag from the push or from the manual run; only used through the environment, never pasted into scripts
+  TAG: ${{ inputs.tag || github.ref_name }}
+
+jobs:
+  verify-tag:
+    name: Check the tag
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
+          fetch-depth: 0
+
+      - name: Tag has the form vX.Y.Z and is on main
+        run: |
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Tag '$TAG' is not of the form vX.Y.Z"
+            exit 1
+          fi
+          git fetch --no-tags origin main:refs/remotes/origin/main
+          if ! git merge-base --is-ancestor HEAD origin/main; then
+            echo "::error::Tag $TAG is not on main. Releases are tagged on main only (docs/10-devops.md §2)."
+            exit 1
+          fi
+
+  images:
+    name: Build and push ${{ matrix.name }} image
+    needs: verify-tag
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - name: backend
+            context: backend
+          - name: frontend
+            context: frontend
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
+
+      - name: Image name in lower case
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}/${{ matrix.name }}" >> "$GITHUB_ENV"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push
+        uses: docker/build-push-action@v7
+        with:
+          context: ${{ matrix.context }}
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:${{ env.TAG }}
+            ${{ env.IMAGE }}:latest
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+
+  deploy:
+    name: Deploy to the demo server
+    needs: images
+    runs-on: ubuntu-latest
+    # GitHub Environment "demo": secrets and variables are listed in deploy/README.md
+    environment: demo
+    permissions:
+      contents: read
+      packages: read
+    env:
+      DOMAIN: ${{ vars.DEMO_DOMAIN }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
+
+      - name: Check that all settings are present
+        env:
+          DEMO_SSH_HOST: ${{ secrets.DEMO_SSH_HOST }}
+          DEMO_SSH_USER: ${{ secrets.DEMO_SSH_USER }}
+          DEMO_SSH_KEY: ${{ secrets.DEMO_SSH_KEY }}
+          DEMO_SSH_KNOWN_HOSTS: ${{ secrets.DEMO_SSH_KNOWN_HOSTS }}
+          DEMO_DB_PASSWORD: ${{ secrets.DEMO_DB_PASSWORD }}
+          DEMO_JWT_SECRET: ${{ secrets.DEMO_JWT_SECRET }}
+          DEMO_ADMIN_EMAIL: ${{ secrets.DEMO_ADMIN_EMAIL }}
+          DEMO_ADMIN_PASSWORD: ${{ secrets.DEMO_ADMIN_PASSWORD }}
+        run: |
+          missing=0
+          for name in DOMAIN DEMO_SSH_HOST DEMO_SSH_USER DEMO_SSH_KEY DEMO_SSH_KNOWN_HOSTS \
+                      DEMO_DB_PASSWORD DEMO_JWT_SECRET DEMO_ADMIN_EMAIL DEMO_ADMIN_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::'$name' is empty. Set it in the GitHub Environment 'demo' (see deploy/README.md)."
+              missing=1
+            fi
+          done
+          exit $missing
+
+      - name: Prepare SSH
+        env:
+          DEMO_SSH_HOST: ${{ secrets.DEMO_SSH_HOST }}
+          DEMO_SSH_USER: ${{ secrets.DEMO_SSH_USER }}
+          DEMO_SSH_KEY: ${{ secrets.DEMO_SSH_KEY }}
+          DEMO_SSH_KNOWN_HOSTS: ${{ secrets.DEMO_SSH_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEMO_SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          printf '%s\n' "$DEMO_SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<SSHCONFIG
+          Host demo
+            HostName ${DEMO_SSH_HOST}
+            User ${DEMO_SSH_USER}
+            IdentityFile ~/.ssh/id_deploy
+            IdentitiesOnly yes
+            StrictHostKeyChecking yes
+            BatchMode yes
+          SSHCONFIG
+          chmod 600 ~/.ssh/config
+
+      - name: Build the .env file (secrets stay out of the repository)
+        env:
+          DB_PASSWORD: ${{ secrets.DEMO_DB_PASSWORD }}
+          JWT_SECRET: ${{ secrets.DEMO_JWT_SECRET }}
+          ADMIN_EMAIL: ${{ secrets.DEMO_ADMIN_EMAIL }}
+          ADMIN_PASSWORD: ${{ secrets.DEMO_ADMIN_PASSWORD }}
+        run: |
+          umask 077
+          {
+            echo "DOMAIN='${DOMAIN}'"
+            echo "IMAGE_PREFIX='ghcr.io/${GITHUB_REPOSITORY,,}'"
+            echo "IMAGE_TAG='${TAG}'"
+            echo "DB_USER='triobank'"
+            echo "DB_PASSWORD='${DB_PASSWORD}'"
+            echo "JWT_SECRET='${JWT_SECRET}'"
+            echo "ADMIN_EMAIL='${ADMIN_EMAIL}'"
+            echo "ADMIN_PASSWORD='${ADMIN_PASSWORD}'"
+          } > demo.env
+
+      - name: Copy the compose file, the Caddyfile and .env to the server
+        run: |
+          ssh demo 'mkdir -p ~/triobank/deploy'
+          scp docker-compose.demo.yml demo:triobank/docker-compose.yml
+          scp deploy/Caddyfile demo:triobank/deploy/Caddyfile
+          scp demo.env demo:triobank/.env
+          rm -f demo.env
+
+      - name: Pull the images and restart the stack
+        env:
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          printf '%s' "$GHCR_TOKEN" | ssh demo "docker login ghcr.io -u '$GHCR_USER' --password-stdin"
+          ssh demo 'cd ~/triobank && docker compose pull && docker compose up -d --remove-orphans'
+          ssh demo 'docker image prune -f'
+
+      - name: Smoke test (health through HTTPS, then the start page)
+        run: |
+          url="https://${DOMAIN}"
+          for attempt in $(seq 1 30); do
+            health=$(curl -fsS --max-time 10 "$url/actuator/health" 2>/dev/null || true)
+            # the frontend answers 200 for every unknown path (SPA fallback), so the body is checked, not the code
+            if echo "$health" | grep -Eq '"status" *: *"UP"'; then
+              echo "Backend health is UP (attempt $attempt)"
+              curl -fsS --max-time 10 "$url/" | grep -qi '<app-root' \
+                || { echo "::error::The start page does not look like the Angular app"; exit 1; }
+              echo "Start page is served"
+              exit 0
+            fi
+            echo "Attempt $attempt: not ready yet"
+            sleep 10
+          done
+          echo "::error::$url/actuator/health did not report UP within 5 minutes"
+          exit 1
+
+      - name: Show container logs after a failure
+        if: failure()
+        run: ssh demo 'cd ~/triobank && docker compose ps && docker compose logs --tail=100 backend caddy' || true
+
+      - name: Log out of the registry on the server
+        if: always()
+        run: ssh demo 'docker logout ghcr.io' || true
