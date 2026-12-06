@@ -25,10 +25,15 @@ public final class TestDataFactory {
     public static final String FIRST_NAME = "Anna";
     public static final String LAST_NAME = "Nowak";
     public static final LocalDate ADULT_BIRTH_DATE = LocalDate.of(1990, 5, 14);
-    
 
+    /**
+     * PESELs that tests type by hand (docs/09-testing.md §3). The generator never gives them out: customers
+     * from earlier tests stay in the database, so a generated PESEL equal to a typed one would make the
+     * registration in a later test fail with 409 PESEL_ALREADY_REGISTERED. The first one is the 234th number
+     * of {@link #uniquePesel()}, so the clash depends on how many customers the tests have already created.
+     */
     public static final Set<String> RESERVED_PESELS = Set.of("90051412343", "85110356782", "01222843219");
-    
+
     private static final AtomicInteger PESEL_SERIAL = new AtomicInteger(1000);
 
     public record RegisteredCustomer(UUID userId, String customerNumber, String email, String password,
@@ -112,8 +117,10 @@ public final class TestDataFactory {
         return "user-" + UUID.randomUUID() + "@example.com";
     }
 
-    /** A valid PESEL of an adult born on {@link #ADULT_BIRTH_DATE}; every call gives a new number. */
-    
+    /**
+     * A valid PESEL of an adult born on {@link #ADULT_BIRTH_DATE}; every call gives a new number,
+     * and never one from {@link #RESERVED_PESELS}.
+     */
     public static String uniquePesel() {
         String pesel;
         do {
