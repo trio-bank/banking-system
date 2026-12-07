@@ -18,6 +18,18 @@ export interface MoneyLimits {
 
 export const MAX_OPERATION_AMOUNT = 1_000_000;
 
+/** An API amount in grosze, for exact sums and comparisons: `"10220.51"` → 1022051. */
+export function grosze(amount: string): number {
+  return Math.round(Number(amount) * 100);
+}
+
+/** Back to the API format: 1022051 → `"10220.51"`. */
+export function fromGrosze(value: number): string {
+  const sign = value < 0 ? '-' : '';
+  const abs = Math.abs(value);
+  return `${sign}${Math.floor(abs / 100)}.${String(abs % 100).padStart(2, '0')}`;
+}
+
 /** User input → format for the API: `"1 250,5"` → `"1250.50"`. `null` if invalid. */
 export function normalizeAmount(input: string): string | null {
   const grosze = parseGrosze(input);

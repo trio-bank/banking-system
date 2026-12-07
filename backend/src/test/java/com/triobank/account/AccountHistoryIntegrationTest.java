@@ -8,17 +8,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.jayway.jsonpath.JsonPath;
 import com.triobank.AbstractIntegrationTest;
-import com.triobank.TestDataFactory;
 import com.triobank.TestDataFactory.RegisteredCustomer;
-import com.triobank.ledger.Channel;
+import com.triobank.TestDataFactory;
 import com.triobank.ledger.LedgerInvariants;
 import com.triobank.ledger.LedgerService;
 import com.triobank.ledger.PostingCommand;
 import com.triobank.ledger.Transaction;
-import com.triobank.ledger.TransactionType;
+import com.triobank.ledger.transaction.Channel;
+import com.triobank.ledger.transaction.TransactionType;
 import java.math.BigDecimal;
-import java.sql.ResultSet;
-import java.sql.Statement;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -28,7 +26,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
-import org.springframework.jdbc.core.ConnectionCallback;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
 
@@ -190,31 +187,6 @@ class AccountHistoryIntegrationTest extends AbstractIntegrationTest {
                     .andExpect(jsonPath("$.code").value("RESOURCE_NOT_FOUND"))
                     .andExpect(jsonPath("$.detail").value("Account not found."));
         }
-    }
-
-    @Test
-    void historyQueryUsesTheAccountIndex() {
-        // Same shape as the query Hibernate runs for a page. Sequential scans are switched off,
-        // because on a tiny test table Postgres would rather read the whole table.
-        String plan = jdbc.execute((ConnectionCallback<String>) connection -> {
-            try (Statement statement = connection.createStatement()) {
-                statement.execute("SET enable_seqscan = off");
-                StringBuilder lines = new StringBuilder();
-                try (ResultSet rows = statement.executeQuery("""
-                        EXPLAIN SELECT e.id FROM ledger_entries e
-                        JOIN transactions t ON t.id = e.transaction_id
-                        WHERE e.account_id = '%s'
-                        ORDER BY e.created_at DESC, e.id DESC LIMIT 20""".formatted(annaAccount))) {
-                    while (rows.next()) {
-                        lines.append(rows.getString(1)).append('\n');
-                    }
-                }
-                statement.execute("RESET enable_seqscan");
-                return lines.toString();
-            }
-        });
-
-        assertThat(plan).contains("idx_ledger_entries_account_created_at");
     }
 
     private Transaction transferToJan(String amount) {

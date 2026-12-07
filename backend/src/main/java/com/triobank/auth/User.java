@@ -1,5 +1,7 @@
 package com.triobank.auth;
 
+import com.triobank.common.error.ApiException;
+import com.triobank.common.error.ErrorCode;
 import com.triobank.common.persistence.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -60,9 +62,7 @@ public class User extends BaseEntity {
     /** A lock whose time has passed is lifted on the next login attempt. */
     void unlockIfExpired(Instant now) {
         if (status == UserStatus.LOCKED && !isLockedAt(now)) {
-            status = UserStatus.ACTIVE;
-            failedLoginAttempts = 0;
-            lockedUntil = null;
+            activate();
         }
     }
 
@@ -89,6 +89,57 @@ public class User extends BaseEntity {
         failedLoginAttempts = 0;
         lastLoginAt = now;
         return previous;
+    }
+
+    /**
+     * Blocks the user by an admin. Works for an active user and for one locked after failed logins.
+     *
+     * @throws ApiException INVALID_STATE_TRANSITION if the user is already blocked or can't be blocked
+     */
+    void block(String reason) {
+        if (status != UserStatus.ACTIVE && status != UserStatus.LOCKED) {
+            throw invalidTransition("block");
+        }
+        status = UserStatus.BLOCKED;
+        statusReason = reason;
+    }
+
+    /**
+     * Lets a blocked user in again, with a clean failed-login count.
+     *
+     * @param reason may be null
+     * @throws ApiException INVALID_STATE_TRANSITION if the user is not blocked
+     */
+    void unblock(String reason) {
+        if (status != UserStatus.BLOCKED) {
+            throw invalidTransition("unblock");
+        }
+        activate();
+        statusReason = reason;
+    }
+
+    /**
+     * Lifts a lock after failed logins before its time runs out. A lock whose time has already passed
+     * still counts, because it is only lifted on the next login attempt.
+     *
+     * @throws ApiException INVALID_STATE_TRANSITION if the user is not locked
+     */
+    void unlock() {
+        if (status != UserStatus.LOCKED) {
+            throw invalidTransition("unlock");
+        }
+        activate();
+    }
+
+    private void activate() {
+        status = UserStatus.ACTIVE;
+        failedLoginAttempts = 0;
+        lockedUntil = null;
+    }
+
+    private ApiException invalidTransition(String action) {
+        return new ApiException(ErrorCode.INVALID_STATE_TRANSITION,
+                "Cannot " + action + " a user with status " + status + ".");
     }
 
 }

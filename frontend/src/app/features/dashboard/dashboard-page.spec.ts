@@ -19,7 +19,8 @@ import { MOCK_USERS } from '../../../testing/mock-data';
 import { AccountsApi } from '../../core/api/services/accounts-api';
 import { AuthStore } from '../../core/auth/auth.store';
 import { formatMoney } from '../../shared/pipes';
-import { DashboardPage, operationIcon, recentOperations, totalBalance } from './dashboard-page';
+import { operationIcon } from '../history/operation-icon';
+import { DashboardPage, recentOperations, totalBalance } from './dashboard-page';
 
 resetMockBank();
 // Personal, savings, blocked personal — in the order C1 returns them.
@@ -129,20 +130,20 @@ describe('DashboardPage', () => {
     );
   });
 
-  it('shows the last 5 operations of all accounts, each row opens its account', async () => {
+  it('shows the last 10 operations of all accounts, each row opens its details', async () => {
     const { el } = await open();
     const rows = el.querySelectorAll<HTMLAnchorElement>('a.operation');
 
     for (const account of ACCOUNTS) {
-      expect(history).toHaveBeenCalledWith(account.id, { size: 5 });
+      expect(history).toHaveBeenCalledWith(account.id, { size: 10 });
     }
     expect(el.textContent).toContain('All accounts');
-    expect(rows).toHaveLength(5);
+    expect(rows).toHaveLength(10);
     const meta = (row: Element) => row.querySelector('.op-meta')?.textContent?.replace(/\s+/g, ' ');
     expect(rows[1].textContent).toContain('Cinema');
     expect(rows[1].textContent).toContain(`−${formatMoney('64.00')}`);
     expect(meta(rows[1])).toContain(`13.11 · Ewa Wiśniewska · ${PERSONAL.name}`);
-    expect(rows[1].getAttribute('href')).toBe(`/app/accounts/${PERSONAL.id}`);
+    expect(rows[1].getAttribute('href')).toMatch(/^\/app\/transactions\/[\w-]+$/);
     // Cash: the bank is not named, the title already says ATM.
     expect(rows[2].textContent).toContain('ATM cash withdrawal');
     expect(meta(rows[2])?.trim()).toBe(`10.11 · ${PERSONAL.name}`);
@@ -154,13 +155,17 @@ describe('DashboardPage', () => {
       row.textContent?.includes('Own transfer'),
     );
 
-    expect(transfers).toHaveLength(1);
-    const text = transfers[0].textContent ?? '';
+    // Each own transfer once, though it is in the history of both accounts.
+    const links = transfers.map((row) => row.getAttribute('href'));
+    expect(new Set(links).size).toBe(transfers.length);
+    const text = transfers.find((row) =>
+      row.textContent?.includes(formatMoney('800.00')),
+    )!.textContent!;
     expect(text).toContain(`${PERSONAL.name} → ${SAVINGS.name}`);
     expect(text).toContain(formatMoney('800.00'));
     expect(text).not.toContain('−');
     expect(text).not.toContain('+');
-    expect(transfers[0].getAttribute('href')).toBe(`/app/accounts/${PERSONAL.id}`);
+    expect(transfers[0].getAttribute('href')).toMatch(/^\/app\/transactions\/[\w-]+$/);
   });
 
   it('shows card placeholders while the accounts load', async () => {
@@ -305,6 +310,25 @@ describe('recentOperations', () => {
     expect(rows.map((r) => r.entry.createdAt.slice(8, 10))).toEqual(['12', '10', '05']);
     expect(rows.map((r) => r.account.id)).toEqual([SAVINGS.id, PERSONAL.id, PERSONAL.id]);
     expect(rows.every((r) => r.transfer === null)).toBe(true);
+  });
+
+  it('10 from each account give the right 10, even with own transfers in both lists', () => {
+    // Personal: 12 newest operations, one of them an own transfer to savings (also in
+    // savings' list). Savings: only older ones besides that transfer.
+    const personal = Array.from({ length: 12 }, (_, i) => entry(String(28 - i).padStart(2, '0')));
+    const own = entry('26', {
+      transactionId: personal[2].transactionId,
+      counterpartyIban: PERSONAL.iban,
+    });
+    const savings = [own, entry('03'), entry('02')];
+
+    const rows = recentOperations([PERSONAL, SAVINGS], [personal.slice(0, 10), savings], 10);
+
+    expect(rows).toHaveLength(10);
+    expect(new Set(rows.map((r) => r.entry.transactionId)).size).toBe(10); // no doubles
+    expect(rows.map((r) => r.entry.createdAt.slice(8, 10))).toEqual(
+      personal.slice(0, 10).map((e) => e.createdAt.slice(8, 10)),
+    );
   });
 
   it('keeps an own transfer once and opens the account the money left', () => {

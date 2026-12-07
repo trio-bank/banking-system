@@ -65,5 +65,30 @@ describe('AccountsApi', () => {
       expect(req.request.urlWithParams).toBe(`${API}/accounts/${ID}/history?page=2`);
       req.flush({});
     });
+
+    it('sends the filters, with type repeated for each value', () => {
+      api
+        .history(ID, {
+          from: '2026-10-01',
+          to: '2026-10-31',
+          direction: 'OUTGOING',
+          type: ['OWN_TRANSFER', 'INTERNAL_TRANSFER'],
+          page: 0,
+        })
+        .subscribe();
+      const req = backend.expectOne((r) => r.url === `${API}/accounts/${ID}/history`);
+      expect(req.request.urlWithParams).toBe(
+        `${API}/accounts/${ID}/history?from=2026-10-01&to=2026-10-31&direction=OUTGOING` +
+          '&type=OWN_TRANSFER&type=INTERNAL_TRANSFER&page=0',
+      );
+      req.flush({});
+    });
+
+    it('skips an empty type list', () => {
+      api.history(ID, { type: [], direction: 'INCOMING' }).subscribe();
+      const req = backend.expectOne((r) => r.url === `${API}/accounts/${ID}/history`);
+      expect(req.request.params.keys()).toEqual(['direction']);
+      req.flush({});
+    });
   });
 });

@@ -3,6 +3,10 @@ spring:
   flyway:
     locations: classpath:db/migration,classpath:db/demo
 
+security:
+  headers:
+    hsts: true                    # the demo is served over HTTPS only
+
 features:
   demo-jobs-endpoint: true
 

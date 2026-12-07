@@ -2,6 +2,7 @@ package com.triobank.account;
 
 import com.triobank.account.dto.AccountDto;
 import com.triobank.account.dto.AccountMapper;
+import com.triobank.account.dto.AdminAccountDto;
 import com.triobank.account.dto.OpenAccountRequest;
 import com.triobank.account.dto.RenameAccountRequest;
 import com.triobank.audit.AuditAction;
@@ -11,12 +12,14 @@ import com.triobank.auth.Role;
 import com.triobank.auth.User;
 import com.triobank.common.error.ApiException;
 import com.triobank.common.error.ErrorCode;
+import com.triobank.common.error.FieldErrorCode;
 import com.triobank.common.iban.IbanGenerator;
 import com.triobank.common.web.PageResponse;
 import com.triobank.customer.Customer;
 import com.triobank.customer.CustomerService;
 import com.triobank.ledger.LedgerQueryService;
 import com.triobank.ledger.dto.AccountHistoryItemDto;
+import com.triobank.ledger.dto.HistoryFilter;
 import com.triobank.product.AccountProduct;
 import com.triobank.product.AccountProductService;
 import com.triobank.product.AccountType;
@@ -24,10 +27,13 @@ import jakarta.persistence.EntityManager;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -110,6 +116,25 @@ public class AccountService {
     }
 
     /**
+     * All accounts of the customer, blocked ones too, in the same order as the customer sees them.
+     * An unknown customer simply has none.
+     */
+    @Transactional(readOnly = true)
+    public List<AdminAccountDto> listForAdmin(UUID customerId) {
+        return accounts.findAllOfCustomer(customerId).stream().map(AccountMapper::toAdminDto).toList();
+    }
+
+    /** How many accounts each customer has; customers without accounts are left out of the map. */
+    @Transactional(readOnly = true)
+    public Map<UUID, Long> countByCustomers(Collection<UUID> customerIds) {
+        if (customerIds.isEmpty()) {
+            return Map.of();
+        }
+        return accounts.countByCustomerIds(customerIds).stream()
+                .collect(Collectors.toMap(row -> (UUID) row[0], row -> (Long) row[1]));
+    }
+
+    /**
      * One of the customer's accounts. Someone else's account looks exactly like a missing one,
      * so the caller can't find out which ids exist.
      *
@@ -125,14 +150,19 @@ public class AccountService {
     /**
      * History of one of the customer's accounts, newest first. Blocked and closed accounts have history too.
      *
-     * @throws ApiException RESOURCE_NOT_FOUND if the account is missing or not the customer's
+     * @throws ApiException VALIDATION_ERROR if {@code to} is before {@code from};
+     *                      RESOURCE_NOT_FOUND if the account is missing or not the customer's
      */
     @Transactional(readOnly = true)
-    public PageResponse<AccountHistoryItemDto> getHistory(UUID customerId, UUID accountId, int page, int size) {
+    public PageResponse<AccountHistoryItemDto> getHistory(UUID customerId, UUID accountId, HistoryFilter filter,
+                                                          int page, int size) {
+        if (filter.hasReversedDates()) {
+            throw ApiException.fieldError("to", FieldErrorCode.OUT_OF_RANGE, "to must not be before from.");
+        }
         if (!accounts.existsOfCustomer(accountId, customerId)) {
             throw new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "Account not found.");
         }
-        return ledgerQueryService.getAccountHistory(accountId, page, size);
+        return ledgerQueryService.getAccountHistory(accountId, filter, page, size);
     }
 
     /**
@@ -180,6 +210,17 @@ public class AccountService {
     public Account getOfCustomerForOperation(UUID customerId, UUID accountId) {
         return accounts.findOfCustomerWithOwner(accountId, customerId)
                 .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "Account not found."));
+    }
+
+    /**
+     * The customer account with this IBAN, with its product and owner loaded, for transfers.
+     * Empty for unknown IBANs and for the bank's own accounts.
+     *
+     * @param iban normalized IBAN, without spaces
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<Account> findForTransfer(String iban) {
+        return accounts.findOfCustomerByIban(iban);
     }
 
     /**
