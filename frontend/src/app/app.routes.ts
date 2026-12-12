@@ -1,4 +1,4 @@
-import { Routes } from '@angular/router';
+import { Route, Routes } from '@angular/router';
 import { authGuard, guestGuard } from './core/auth/auth.guard';
 import { roleGuard } from './core/auth/role.guard';
 
@@ -95,6 +95,13 @@ export const routes: Routes = [
             (m) => m.CustomerSearchPage,
           ),
       },
+      // Placeholders until their pages are built (#281, #285, #286, #284, #287, #288).
+      placeholder('customers/:customerId', 'Customer', 'US-17'),
+      placeholder('transactions', 'Transactions', 'US-21'),
+      placeholder('transactions/:transactionId', 'Transaction', 'US-21'),
+      placeholder('branch', 'Branch cash', 'US-20'),
+      placeholder('audit', 'Audit log', 'US-22'),
+      placeholder('ledger', 'Ledger', 'US-23, US-24'),
     ],
   },
   {
@@ -103,3 +110,13 @@ export const routes: Routes = [
     loadComponent: () => import('./features/not-found/not-found-page').then((m) => m.NotFoundPage),
   },
 ];
+
+function placeholder(path: string, heading: string, story: string): Route {
+  return {
+    path,
+    title: `${heading} · Trio Bank`,
+    data: { heading, story },
+    loadComponent: () =>
+      import('./features/admin/admin-placeholder-page').then((m) => m.AdminPlaceholderPage),
+  };
+}
