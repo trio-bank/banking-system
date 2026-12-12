@@ -98,10 +98,13 @@ describe('app routes', () => {
       expect(harness.routeNativeElement?.querySelector('app-atm-page')).not.toBeNull();
     });
 
-    it.each(['/admin', '/login', '/register'])('cannot open %s', async (path) => {
-      await harness.navigateByUrl(path);
-      expect(url()).toBe('/app/dashboard');
-    });
+    it.each(['/admin', '/admin/ledger', '/admin/customers/42', '/login', '/register'])(
+      'cannot open %s',
+      async (path) => {
+        await harness.navigateByUrl(path);
+        expect(url()).toBe('/app/dashboard');
+      },
+    );
 
     it('TC-11 cannot open /app after logout', async () => {
       store().clear();
@@ -128,6 +131,19 @@ describe('app routes', () => {
       await harness.navigateByUrl('/admin');
       expect(url()).toBe('/admin/customers');
       expect(harness.routeNativeElement?.querySelector('app-customer-search-page')).not.toBeNull();
+    });
+
+    it.each([
+      ['/admin/customers/42', 'Customer'],
+      ['/admin/transactions', 'Transactions'],
+      ['/admin/transactions/7', 'Transaction'],
+      ['/admin/branch', 'Branch cash'],
+      ['/admin/audit', 'Audit log'],
+      ['/admin/ledger', 'Ledger'],
+    ])('%s opens its page', async (path, title) => {
+      await harness.navigateByUrl(path);
+      expect(url()).toBe(path);
+      expect(heading()).toBe(title);
     });
 
     it.each(['/app', '/login'])('cannot open %s', async (path) => {
