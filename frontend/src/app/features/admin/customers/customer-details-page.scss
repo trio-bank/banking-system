@@ -62,6 +62,45 @@ dl {
   }
 }
 
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+
+  h2 {
+    margin: 0;
+  }
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+
+  button {
+    --mat-button-outlined-container-height: 32px;
+  }
+
+  .danger {
+    --mat-button-outlined-label-text-color: var(--mat-sys-error);
+    --mat-button-outlined-outline-color: var(--mat-sys-error);
+  }
+}
+
+// Empty until a status change; then a short success line above the title.
+.notice {
+  margin: 0;
+
+  &:not(:empty) {
+    margin-bottom: 12px;
+    padding: 8px 12px;
+    border-left: 4px solid var(--tb-income);
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--tb-income) 14%, transparent);
+  }
+}
+
 .warn {
   color: var(--mat-sys-error);
   font-weight: 600;
