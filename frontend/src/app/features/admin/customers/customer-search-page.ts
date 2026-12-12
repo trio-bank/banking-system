@@ -68,11 +68,12 @@ export function readSearch(params: ParamMap): CustomerSearch {
     RouterLink,
   ],
   templateUrl: './customer-search-page.html',
-  styleUrl: './customer-search-page.scss',
+  styleUrls: ['../admin-page.scss', './customer-search-page.scss'],
 })
 export class CustomerSearchPage implements OnDestroy {
   private readonly api = inject(AdminApi);
-  private readonly router = inject(Router);
+  // The details page gets this URL, so its "Customers" link comes back to the same search.
+  protected readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
 
   protected readonly statuses = USER_STATUSES;

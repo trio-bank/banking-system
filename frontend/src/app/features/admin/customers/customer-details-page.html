@@ -1,0 +1,152 @@
+<a class="back" [routerLink]="back">
+  <mat-icon aria-hidden="true">arrow_back</mat-icon>
+  Customers
+</a>
+
+@if (loading() && !details()) {
+  <div role="status" aria-label="Loading the customer">
+    <span class="skeleton title-skeleton"></span>
+    <div class="grid">
+      <span class="skeleton card-skeleton"></span>
+      <span class="skeleton card-skeleton"></span>
+    </div>
+  </div>
+} @else if (notFound()) {
+  <div class="card empty">
+    <h1>Customer not found</h1>
+    <p>There is no customer with this id. It may be a wrong link.</p>
+    <a matButton="filled" [routerLink]="back">Back to customers</a>
+  </div>
+} @else if (error(); as message) {
+  <div class="banner" role="alert">
+    <span>{{ message }}</span>
+    <button matButton type="button" (click)="load()">Try again</button>
+  </div>
+} @else if (details(); as d) {
+  <header class="title">
+    <h1>{{ d.customer.firstName }} {{ d.customer.lastName }}</h1>
+    <span class="status-chip" [attr.data-status]="d.user.status">
+      {{ d.user.status | enumLabel }}
+    </span>
+    <span class="muted">Customer no. {{ d.customer.customerNumber }}</span>
+  </header>
+
+  <div class="grid">
+    <section class="card" aria-labelledby="profile-heading">
+      <h2 id="profile-heading">Profile</h2>
+      <dl>
+        <div>
+          <dt>PESEL</dt>
+          <dd class="number">{{ d.customer.pesel }}</dd>
+        </div>
+        <div>
+          <dt>Date of birth</dt>
+          <dd>{{ d.customer.dateOfBirth | date: 'dd.MM.yyyy' }}</dd>
+        </div>
+        <div>
+          <dt>Email</dt>
+          <dd>{{ d.customer.email }}</dd>
+        </div>
+        <div>
+          <dt>Phone</dt>
+          <dd class="number">{{ d.customer.phoneNumber }}</dd>
+        </div>
+        <div>
+          <dt>Address</dt>
+          <dd>{{ address(d.customer.address) }}</dd>
+        </div>
+        <div>
+          <dt>Customer since</dt>
+          <dd>{{ d.customer.createdAt | date: 'dd.MM.yyyy' }}</dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="card" aria-labelledby="login-heading">
+      <h2 id="login-heading">Login</h2>
+      <dl>
+        <div>
+          <dt>Login email</dt>
+          <dd>{{ d.user.email }}</dd>
+        </div>
+        <div>
+          <dt>Status</dt>
+          <dd>
+            {{ d.user.status | enumLabel }}
+            @if (d.user.statusReason) {
+              <span class="muted">· {{ d.user.statusReason }}</span>
+            }
+          </dd>
+        </div>
+        <div>
+          <dt>Failed logins</dt>
+          <dd class="number" [class.warn]="d.user.failedLoginAttempts > 0">
+            {{ d.user.failedLoginAttempts }}
+          </dd>
+        </div>
+        @if (d.user.lockedUntil) {
+          <div>
+            <dt>Locked until</dt>
+            <dd class="warn">{{ d.user.lockedUntil | date: 'dd.MM.yyyy, HH:mm' }}</dd>
+          </div>
+        }
+        <div>
+          <dt>Last login</dt>
+          <dd>
+            {{ d.user.lastLoginAt ? (d.user.lastLoginAt | date: 'dd.MM.yyyy, HH:mm') : 'Never' }}
+          </dd>
+        </div>
+      </dl>
+    </section>
+  </div>
+
+  <section class="card accounts" aria-labelledby="accounts-heading">
+    <h2 id="accounts-heading">Accounts</h2>
+    @if (d.accounts.length === 0) {
+      <p class="muted">No accounts.</p>
+    } @else {
+      <div class="scroll">
+        <table mat-table [dataSource]="d.accounts" class="cards-on-phone">
+          <ng-container matColumnDef="name">
+            <th mat-header-cell *matHeaderCellDef>Name</th>
+            <td mat-cell *matCellDef="let a">
+              <span class="account-name">{{ a.name }}</span>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="iban">
+            <th mat-header-cell *matHeaderCellDef>IBAN</th>
+            <td mat-cell *matCellDef="let a" class="number nowrap">{{ a.iban | iban }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="type">
+            <th mat-header-cell *matHeaderCellDef>Type</th>
+            <td mat-cell *matCellDef="let a">{{ a.type | enumLabel }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="balance">
+            <th mat-header-cell *matHeaderCellDef class="right">Balance</th>
+            <td mat-cell *matCellDef="let a" class="number right nowrap">
+              {{ a.balance | money: a.currency }}
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="status">
+            <th mat-header-cell *matHeaderCellDef>Status</th>
+            <td mat-cell *matCellDef="let a">
+              <span class="status-chip" [attr.data-status]="a.status">
+                {{ a.status | enumLabel }}
+              </span>
+              @if (a.statusReason) {
+                <span class="muted small">{{ a.statusReason }}</span>
+              }
+            </td>
+          </ng-container>
+
+          <tr mat-header-row *matHeaderRowDef="accountColumns"></tr>
+          <tr mat-row *matRowDef="let row; columns: accountColumns"></tr>
+        </table>
+      </div>
+    }
+  </section>
+}
