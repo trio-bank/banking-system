@@ -159,21 +159,18 @@
                 </div>
               }
 
-              <div class="group">
-                <span class="label" id="amount-label">Amount</span>
-                <mat-form-field appearance="outline" class="amount-field" subscriptSizing="dynamic">
-                  <input
-                    #focusTarget
-                    matInput
-                    formControlName="amount"
-                    inputmode="decimal"
-                    autocomplete="off"
-                    aria-labelledby="amount-label"
-                  />
-                  <span matTextSuffix class="suffix">zł</span>
-                  <mat-error>{{ amountError() }}</mat-error>
-                </mat-form-field>
-              </div>
+              <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label>Amount</mat-label>
+                <input
+                  #focusTarget
+                  matInput
+                  formControlName="amount"
+                  inputmode="decimal"
+                  autocomplete="off"
+                />
+                <span matTextSuffix class="suffix">zł</span>
+                <mat-error>{{ amountError() }}</mat-error>
+              </mat-form-field>
 
               <mat-form-field appearance="outline" subscriptSizing="dynamic">
                 <mat-label>Title (optional)</mat-label>
