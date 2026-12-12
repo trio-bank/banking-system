@@ -20,7 +20,10 @@
     }
   </nav>
 
-  <app-logout-button class="toolbar-end" />
+  <div class="toolbar-end">
+    <app-theme-toggle />
+    <app-logout-button />
+  </div>
 </mat-toolbar>
 <main class="shell-content">
   <router-outlet />

@@ -5,6 +5,7 @@ import { MAT_ICON_DEFAULT_OPTIONS, MatIcon } from '@angular/material/icon';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { filter, map } from 'rxjs';
 import { LogoutButton } from '../logout-button/logout-button';
+import { ThemeToggle } from '../theme-toggle/theme-toggle';
 
 interface NavItem {
   label: string;
@@ -23,7 +24,7 @@ const NAV: NavItem[] = [
 /** Layout for bank staff (/admin/**): black toolbar with the links, no page hero (docs/07 §13.1). */
 @Component({
   selector: 'app-admin-shell',
-  imports: [RouterOutlet, RouterLink, MatToolbarModule, MatIcon, LogoutButton],
+  imports: [RouterOutlet, RouterLink, MatToolbarModule, MatIcon, LogoutButton, ThemeToggle],
   // Here and not in app.config: MatIcon in the root injector adds 13 kB to the first load.
   providers: [
     { provide: MAT_ICON_DEFAULT_OPTIONS, useValue: { fontSet: 'material-symbols-rounded' } },
