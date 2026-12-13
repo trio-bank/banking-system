@@ -74,7 +74,7 @@ describe('AccountDetailsPage', () => {
     expect(text).toContain(formatMoney(PERSONAL.balance));
     expect(text).toContain('03.08.2026');
     expect(text).not.toContain('Interest rate');
-    expect(text).not.toContain('Interest this month');
+    expect(text).not.toContain('Interest accrued this month');
   });
 
   it('TC-18 shows the rate and the interest of this month for savings', async () => {
@@ -82,7 +82,13 @@ describe('AccountDetailsPage', () => {
 
     expect(text).toContain('Holiday savings');
     expect(text).toContain('4,00% per year');
-    expect(text).toContain(formatMoney(SAVINGS.accruedInterest));
+    expect(text).toContain(`Interest accrued this month${formatMoney(SAVINGS.accruedInterest)}`);
+  });
+
+  it('US-16 accrued interest has 6 decimals, the customer sees grosze', async () => {
+    const text = (await open({ ...SAVINGS, accruedInterest: '5.465712' })).textContent ?? '';
+    expect(text).toContain(formatMoney('5.47'));
+    expect(text).not.toContain('5,465712');
   });
 
   it('warns that a blocked account cannot move money', async () => {
