@@ -1,18 +1,10 @@
-h1 {
-  margin-bottom: 16px;
-}
-
-// Selects on one line on a wide screen; the typed filters under them.
+// The period and the selects on the first line, IBAN and reference on the second.
 .filters {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start; // a hint under one field must not stretch the others
   gap: 12px;
   margin-bottom: 4px; // the rest is the room kept for the IBAN hint
-
-  .period {
-    flex: 1 1 260px;
-  }
 
   .type {
     flex: 1 1 200px;
@@ -23,53 +15,21 @@ h1 {
     flex: 0 1 160px;
   }
 
-  // No room kept for a hint on the selects: they need their own gap when they wrap.
-  .period,
+  // No room kept for a hint on these: they need their own gap when they wrap.
   .type,
   .status,
-  .channel {
+  .channel,
+  .reference {
     margin-bottom: 4px;
   }
 
-  .iban {
-    flex: 2 1 300px;
-  }
-
+  // Half a line each, so both go to the second line together: the period and the selects
+  // stay on the first one.
+  .iban,
   .reference {
-    flex: 1 1 200px;
+    flex: 1 1 calc(50% - 6px);
+    min-width: 240px;
   }
-
-  .clear {
-    margin-top: 10px;
-  }
-}
-
-// The small clear button from the history filters: Material's 48px one left too little room
-// for the dates next to the calendar icon.
-.field-button {
-  display: grid;
-  width: 36px;
-  height: 36px;
-  place-items: center;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: none;
-  color: var(--tb-muted);
-  cursor: pointer;
-
-  &:focus-visible {
-    outline: 2px solid var(--tb-ink);
-  }
-}
-
-// The calendar button the same 36px size (Material sets size and padding from this one variable).
-.period .mat-datepicker-toggle {
-  --mat-icon-button-state-layer-size: 36px;
-}
-
-.hint-error {
-  color: var(--mat-sys-error);
 }
 
 .transactions {

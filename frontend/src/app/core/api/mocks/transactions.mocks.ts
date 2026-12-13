@@ -7,7 +7,7 @@ import {
   TransactionStatus,
   TransactionType,
 } from '../models';
-import { MockHandler, notFound, ok } from './mock-http';
+import { localDay, MockHandler, notFound, ok } from './mock-http';
 
 // D10/D11 until the backend has them (#296). The list is made up: about 40 transactions over the
 // last two months, plus everything booked through the branch cash mock (D8/D9), newest first.
@@ -224,12 +224,6 @@ export const searchTransactions: MockHandler = (req) => {
   };
   return ok(req, body);
 };
-
-/** The day in the browser's time zone (the backend uses Warsaw; for a mock that's close enough). */
-function localDay(iso: string): string {
-  const d = new Date(iso);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
 
 // Last: seed() needs KINDS and the parties above.
 resetTransactionMocks();

@@ -1,5 +1,6 @@
 import { HttpRequest } from '@angular/common/http';
 import { AccountStatus, AdminAccountDto, StatusChangeRequest } from '../models';
+import { rememberAudit } from './audit.mocks';
 import { MockHandler, ok, problem, validationError } from './mock-http';
 
 // D6/D7 until the backend has them (#295). The accounts themselves come from the real D2,
@@ -40,6 +41,9 @@ function answer(
   reason: string | null,
 ) {
   changed.set(id, { status, statusReason: reason });
+  rememberAudit(status === 'BLOCKED' ? 'ACCOUNT_BLOCKED' : 'ACCOUNT_UNBLOCKED', ['ACCOUNT', id], {
+    reason,
+  });
   const body: Partial<AdminAccountDto> = { id, status, statusReason: reason };
   return ok(req, body);
 }

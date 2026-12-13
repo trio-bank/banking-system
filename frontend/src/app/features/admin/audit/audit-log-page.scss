@@ -1,0 +1,262 @@
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start; // a hint under one field must not stretch the others
+  gap: 12px;
+  margin-bottom: 4px; // the rest is the room kept for the target hint
+
+  .action {
+    flex: 1 1 240px;
+    margin-bottom: 4px;
+  }
+
+  .email {
+    flex: 1 1 240px;
+    margin-bottom: 4px; // no room kept for a hint
+  }
+
+  .target {
+    flex: 1 1 320px;
+  }
+}
+
+.events {
+  min-width: 720px;
+
+  .event-row {
+    cursor: pointer;
+  }
+
+  // Hover only on closed rows; an open one already stands out.
+  .event-row:not(.open):hover {
+    background: var(--tb-background);
+  }
+
+  // The open row and its details are one block: the same tint and a brand line on the left.
+  .event-row.open,
+  .detail-row.open {
+    background: var(--tb-open-row);
+  }
+
+  .event-row.open .mat-mdc-cell:first-child,
+  .detail-row.open .detail {
+    box-shadow: inset 3px 0 0 var(--tb-brand);
+  }
+
+  .event-row.open .mat-mdc-cell {
+    border-bottom: 0;
+  }
+}
+
+:host {
+  --tb-open-row: color-mix(in srgb, var(--tb-brand) 10%, var(--tb-surface));
+}
+
+.number {
+  white-space: nowrap;
+}
+
+// The label says what it is; red only adds to it.
+.action-chip {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--tb-chip);
+  font: var(--mat-sys-label-medium);
+  white-space: nowrap;
+
+  &.warning {
+    background: var(--mat-sys-error-container);
+    color: var(--mat-sys-on-error-container);
+  }
+}
+
+.actor {
+  overflow-wrap: anywhere;
+}
+
+.role {
+  display: block;
+  font: var(--mat-sys-body-small);
+}
+
+.expand {
+  width: 48px;
+  text-align: right;
+}
+
+// Closed: no height and no line, so the table looks like a plain one.
+.detail-row {
+  height: 0;
+
+  .detail {
+    padding: 0;
+    border-bottom-width: 0;
+  }
+
+  &.open .detail {
+    border-bottom-width: 1px;
+  }
+}
+
+// The details are a card of their own inside the tinted open row, like a drawer under it:
+// Details on the left, Technical on the right, a thin line between them.
+.detail-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  margin: 0 16px 16px 19px; // 3px more on the left for the brand line
+  border: 1px solid var(--tb-line);
+  border-radius: 12px;
+  background: var(--tb-surface);
+
+  > section {
+    min-width: 0;
+    padding: 12px 16px;
+  }
+
+  .tech {
+    border-left: 1px solid var(--tb-line);
+  }
+}
+
+.sub {
+  margin: 0 0 6px;
+  color: var(--tb-muted);
+  font: var(--mat-sys-label-medium);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.pairs {
+  margin: 0;
+
+  div {
+    display: grid;
+    grid-template-columns: 130px minmax(0, 1fr);
+    gap: 8px;
+    padding: 4px 0;
+  }
+
+  dt {
+    color: var(--tb-muted);
+  }
+
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  &.small {
+    font: var(--mat-sys-body-small);
+  }
+}
+
+// Closed by default: the pairs above say the same, this is for copying.
+.raw {
+  margin-top: 8px;
+
+  summary {
+    width: fit-content;
+    color: var(--tb-muted);
+    font: var(--mat-sys-label-medium);
+    cursor: pointer;
+  }
+}
+
+.json {
+  margin: 6px 0 0;
+  padding: 10px 12px;
+  overflow-x: auto;
+  border-radius: 8px;
+  background: var(--tb-background);
+  font:
+    0.8125rem/1.5 ui-monospace,
+    'Cascadia Mono',
+    Consolas,
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+// Cards (< 720px), like the shared rule in admin-page.scss: action and the details button
+// on top, actor and target under them, the time last.
+@media (max-width: 719.98px) {
+  .events {
+    min-width: 0;
+
+    .event-row {
+      grid-template-areas:
+        'action expand'
+        'actor target'
+        'occurredAt occurredAt';
+    }
+
+    // Open: the event and its details are one block, so no line between them.
+    .mat-mdc-row.event-row.open {
+      border-bottom: 0;
+    }
+
+    // A card: the brand line goes on the whole card, not on its first cell.
+    // (On the details it stays on the cell: the cell covers its row.)
+    .event-row.open {
+      box-shadow: inset 3px 0 0 var(--tb-brand);
+    }
+
+    .event-row.open .mat-mdc-cell:first-child {
+      box-shadow: none;
+    }
+
+    // The closed detail row would still take a card's padding from the shared rule, which
+    // has three classes: .mat-mdc-row makes this one as strong, and it comes later.
+    .mat-mdc-row.detail-row {
+      display: block;
+      padding: 0;
+      border-bottom: 0;
+
+      &.open {
+        border-bottom: 1px solid var(--tb-line);
+      }
+    }
+  }
+
+  .mat-column-action {
+    grid-area: action;
+  }
+
+  .mat-column-expand {
+    grid-area: expand;
+    justify-self: end;
+  }
+
+  .mat-column-actor {
+    grid-area: actor;
+    min-width: 0;
+  }
+
+  .mat-column-target {
+    grid-area: target;
+    justify-self: end;
+  }
+
+  .mat-column-occurredAt {
+    grid-area: occurredAt;
+    color: var(--tb-muted);
+    font: var(--mat-sys-body-small);
+  }
+
+  // One column on the phone: Technical under Details, the line between them on top.
+  .detail-body {
+    grid-template-columns: 1fr;
+    margin: 4px 12px 12px 15px; // a little air under the event
+
+    .tech {
+      border-left: 0;
+      border-top: 1px solid var(--tb-line);
+    }
+  }
+
+  .pairs div {
+    grid-template-columns: 110px minmax(0, 1fr);
+  }
+}
