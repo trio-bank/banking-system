@@ -8,6 +8,7 @@ import {
   normalizeIban,
 } from '../../../shared/validators';
 import { isoNow, MockHandler, notFound, ok, problem, validationError } from './mock-http';
+import { nextReference, rememberTransaction } from './transactions.mocks';
 
 // D8/D9 until the backend has them (#299). There is no endpoint to find an account by IBAN,
 // so the mock can't know the real owner or balance: every valid Trio Bank IBAN is
@@ -98,7 +99,9 @@ function book(req: HttpRequest<unknown>, kind: Kind, body: BranchCashRequest): B
   }
   const after = kind === 'deposit' ? before + amount : before - amount;
   balances.set(iban, after);
-  return { answer: transaction(kind, iban, body, after) };
+  const answer = transaction(kind, iban, body, after);
+  rememberTransaction(answer); // so the D10 search mock shows it too
+  return { answer };
 }
 
 function transaction(
@@ -129,7 +132,7 @@ function transaction(
   const id = `mock-branch-${counter}`;
   return {
     id,
-    reference: `TB${now.slice(0, 10).replaceAll('-', '')}${String(counter).padStart(10, '0')}`,
+    reference: nextReference(now),
     type: deposit ? 'CASH_DEPOSIT' : 'CASH_WITHDRAWAL',
     status: 'COMPLETED',
     channel: 'BRANCH',
