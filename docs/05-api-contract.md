@@ -617,7 +617,7 @@ Until an endpoint is implemented, the frontend may answer it with an HTTP interc
 
 Sprint 2 mocks (P1, C1–C5, T3, T4) are removed. Unit tests use fixtures from `frontend/src/testing/`.
 
-Sprint 4 mocks, until the backend has them: D6, D7 (`core/api/mocks/admin.mocks.ts`). The list is `MOCKS` in `mock-routes.ts`; `environment.useMocks: false` turns all of them off.
+Sprint 4 mocks, until the backend has them: D6, D7 (`core/api/mocks/admin.mocks.ts`), D8, D9 (`core/api/mocks/branch.mocks.ts`). The list is `MOCKS` in `mock-routes.ts`; `environment.useMocks: false` turns all of them off.
 
 To mock a new endpoint, bring the interceptor back from git history (`mock-api.interceptor.ts`, `mock-routes.ts`, `mock-http.ts`):
 

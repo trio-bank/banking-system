@@ -41,6 +41,7 @@ import { errorMessage, fieldErrorMessage } from '../../core/errors/error-message
 import { PageHero } from '../../shared/components/page-hero/page-hero';
 import { formatMoney, IbanPipe, MoneyPipe } from '../../shared/pipes';
 import {
+  formatIbanInput,
   fromGrosze,
   grosze,
   ibanValidator,
@@ -48,13 +49,15 @@ import {
   moneyValidator,
   normalizeAmount,
   normalizeIban,
+  TITLE_MAX,
+  titleValidator,
+  trimmedMax,
 } from '../../shared/validators';
 
 export type TransferMode = 'own' | 'other';
 type Step = 'form' | 'confirm' | 'result';
 type FieldName = 'recipientName' | 'iban' | 'amount' | 'title';
 
-export const TITLE_MAX = 140; // BR-16
 export const RECIPIENT_NAME_MAX = 140; // BR-17
 /** Only placeholders: without a title the backend sets these itself (ADR-0011). */
 export const DEFAULT_TITLES: Record<TransferMode, string> = {
@@ -81,31 +84,9 @@ const SERVER_FIELDS: Record<string, FieldName> = {
   title: 'title',
 };
 
-/** Up to `max` characters after trimming, like the backend counts (BR-16, BR-17). */
-function trimmedMax(max: number) {
-  return (control: AbstractControl<string>): ValidationErrors | null => {
-    const length = control.value.trim().length;
-    return length > max ? { maxlength: { requiredLength: max, actualLength: length } } : null;
-  };
-}
-
-/** BR-16: optional, but at most 140 characters after trimming. */
-export const titleValidator = trimmedMax(TITLE_MAX);
-
 /** BR-17: required for someone else, 1–140 characters after trimming. */
 export function recipientNameValidator(control: AbstractControl<string>): ValidationErrors | null {
   return control.value.trim() ? trimmedMax(RECIPIENT_NAME_MAX)(control) : { required: true };
-}
-
-/**
- * The IBAN as the user types it, in groups of 4. The caret stays after the same character,
- * so typing or deleting in the middle doesn't jump to the end.
- */
-export function formatIbanInput(raw: string, caret: number): { value: string; caret: number } {
-  const before = raw.slice(0, caret).replace(/\s/g, '').length;
-  const compact = raw.replace(/\s/g, '').toUpperCase().slice(0, 34); // the longest IBAN
-  const value = compact.match(/.{1,4}/g)?.join(' ') ?? '';
-  return { value, caret: before === 0 ? 0 : before + Math.floor((before - 1) / 4) };
 }
 
 /** Text under the amount field for a validator error. */
