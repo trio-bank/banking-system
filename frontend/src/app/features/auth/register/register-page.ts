@@ -1,6 +1,14 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { DatePipe } from '@angular/common';
-import { Component, computed, DestroyRef, inject, signal, viewChild } from '@angular/core';
+import {
+  Component,
+  computed,
+  DestroyRef,
+  ElementRef,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import {
   AbstractControl,
@@ -32,6 +40,7 @@ import {
 } from '../../../shared/validators';
 import { AuthLayout } from '../auth-layout/auth-layout';
 import { PasswordStrength } from './password-strength';
+import { focusFirstInvalid } from '../../../shared/forms/focus-first-invalid';
 
 const NAME_PATTERN = /^[\p{L} '-]*\p{L}[\p{L} '-]*$/u;
 // Digits are fine next to letters: there are streets like "3 Maja".
@@ -68,6 +77,7 @@ const CONFLICT_FIELDS: Record<string, string> = {
   ],
 })
 export class RegisterPage {
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly authApi = inject(AuthApi);
   private readonly router = inject(Router);
   private readonly snackBar = inject(MatSnackBar);
@@ -156,6 +166,9 @@ export class RegisterPage {
   /** Stepper doesn't show errors by itself when Next is blocked. */
   protected next(group: FormGroup): void {
     group.markAllAsTouched();
+    if (group.invalid) {
+      focusFirstInvalid(this.host.nativeElement);
+    }
     this.stepper().next();
   }
 
@@ -165,6 +178,7 @@ export class RegisterPage {
     }
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      focusFirstInvalid(this.host.nativeElement);
       return;
     }
     this.banner.set(null);
