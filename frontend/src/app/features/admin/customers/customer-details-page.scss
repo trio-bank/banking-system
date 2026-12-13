@@ -1,66 +1,4 @@
-.back {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin-bottom: 12px;
-  color: var(--tb-muted);
-  text-decoration: none;
-  font: var(--mat-sys-label-large);
-
-  mat-icon {
-    font-size: 20px;
-    width: 20px;
-    height: 20px;
-  }
-
-  &:hover {
-    color: var(--tb-ink);
-  }
-}
-
-.title {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-  margin-bottom: 16px;
-}
-
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-  gap: 16px;
-  margin-bottom: 16px;
-}
-
-section.card {
-  padding: 16px 20px;
-}
-
-dl {
-  margin: 0;
-
-  div {
-    display: grid;
-    grid-template-columns: 140px minmax(0, 1fr);
-    gap: 12px;
-    padding: 8px 0;
-    border-top: 1px solid var(--tb-line);
-
-    &:first-child {
-      border-top: 0;
-    }
-  }
-
-  dt {
-    color: var(--tb-muted);
-  }
-
-  dd {
-    margin: 0;
-    overflow-wrap: anywhere;
-  }
-}
+// Shared details layout (back link, title, cards, rows) is in ../admin-details.scss.
 
 .card-head {
   display: flex;
@@ -175,28 +113,7 @@ dl {
   }
 }
 
-// ---- Loading ----
-.title-skeleton {
-  width: 260px;
-  height: 32px;
-  margin-bottom: 16px;
-}
-
-.card-skeleton {
-  height: 260px;
-  border-radius: 16px;
-}
-
 @media (max-width: 599.98px) {
-  dl div {
-    grid-template-columns: 1fr;
-    gap: 2px;
-  }
-
-  section.card {
-    padding: 12px 16px;
-  }
-
   .accounts .scroll {
     margin: 0 -16px -12px;
   }
@@ -204,11 +121,6 @@ dl {
 
 // Account cards (< 720px), like the shared rule in admin-page.scss.
 @media (max-width: 719.98px) {
-  // Two cards side by side would break emails in the middle.
-  .grid {
-    grid-template-columns: 1fr;
-  }
-
   // The desktop width and first-column padding would beat the shared card style.
   .accounts .mat-mdc-table {
     min-width: 0;
