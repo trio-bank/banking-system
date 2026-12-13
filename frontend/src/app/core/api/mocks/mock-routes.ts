@@ -2,6 +2,7 @@ import { HttpRequest } from '@angular/common/http';
 import { blockAccount, resetAdminMocks, unblockAccount } from './admin.mocks';
 import { auditEvents, resetAuditMocks } from './audit.mocks';
 import { branchDeposit, branchWithdrawal, resetBranchMocks } from './branch.mocks';
+import { interestAccrual, interestCapitalization, resetJobMocks } from './jobs.mocks';
 import { ledgerIntegrity } from './ledger.mocks';
 import { getTransaction, resetTransactionMocks, searchTransactions } from './transactions.mocks';
 import { MockHandler, MockResult, unauthenticated } from './mock-http';
@@ -19,6 +20,8 @@ const MOCKS: Record<string, MockHandler> = {
   'GET /admin/transactions': searchTransactions, // #296
   'GET /admin/transactions/:id': getTransaction, // #296
   'GET /admin/audit-events': auditEvents, // #297
+  'POST /admin/jobs/interest-accrual': interestAccrual, // #294
+  'POST /admin/jobs/interest-capitalization': interestCapitalization, // #294
   'GET /admin/ledger/integrity': ledgerIntegrity, // #298
 };
 
@@ -28,6 +31,7 @@ export function resetMocks(): void {
   resetBranchMocks();
   resetTransactionMocks();
   resetAuditMocks();
+  resetJobMocks();
 }
 
 /**
