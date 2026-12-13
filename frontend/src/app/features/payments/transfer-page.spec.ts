@@ -471,6 +471,9 @@ describe('TransferPage', () => {
       await fillRecipient('   ');
       await toConfirm();
       expect(text()).toContain('Enter the name of the recipient.');
+      // #291: the focus goes to the field with the error, and it has the asterisk.
+      expect(document.activeElement).toBe(input('recipientName'));
+      expect(input('recipientName').required).toBe(true);
 
       await type('recipientName', 'x'.repeat(141));
       expect(text()).toContain('At most 140 characters.');
