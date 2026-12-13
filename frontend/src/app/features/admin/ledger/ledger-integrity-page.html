@@ -1,0 +1,95 @@
+<div class="search-head">
+  <h1>Ledger</h1>
+  <button
+    matButton="outlined"
+    type="button"
+    class="refresh"
+    [disabled]="loading()"
+    (click)="check()"
+  >
+    <mat-icon>refresh</mat-icon>
+    {{ loading() && result() ? 'Checking…' : 'Check again' }}
+  </button>
+</div>
+
+@if (error(); as message) {
+  <div class="banner" role="alert">
+    <span>{{ message }}</span>
+    <button matButton type="button" (click)="check()">Try again</button>
+  </div>
+}
+
+@if (result(); as r) {
+  <div class="content" [class.busy]="loading()" [attr.aria-busy]="loading()">
+    <section class="card integrity" aria-labelledby="integrity-heading">
+      <!-- Read out when a new check comes in. -->
+      <div class="status" [class.fail]="!r.ok" role="status">
+        <mat-icon aria-hidden="true">{{ r.ok ? 'verified' : 'error' }}</mat-icon>
+        <div>
+          <h2 id="integrity-heading">
+            {{ r.ok ? 'The books are balanced' : 'Integrity check failed' }}
+          </h2>
+          <p class="muted">Checked {{ r.checkedAt | date: 'dd.MM.yyyy, HH:mm:ss' }}</p>
+        </div>
+      </div>
+
+      <ul class="rules">
+        @for (rule of invariants(r); track rule.key) {
+          <li [class.fail]="!rule.ok">
+            <mat-icon aria-hidden="true">{{ rule.ok ? 'check_circle' : 'cancel' }}</mat-icon>
+            <span class="rule-text">
+              <span class="rule-key">({{ rule.key }})</span> {{ rule.text }}
+              @if (rule.value !== undefined) {
+                <span class="total muted number">Total {{ rule.value | money }}</span>
+              }
+              <!-- Phone: no result column. "Failed" shows under the rule; "OK" only for
+                   screen readers, the green check already says it. -->
+              <span class="phone-result" [class.sr-only]="rule.ok">
+                {{ rule.ok ? 'OK' : 'Failed' }}
+              </span>
+            </span>
+            <span class="rule-result">{{ rule.ok ? 'OK' : 'Failed' }}</span>
+          </li>
+        }
+      </ul>
+    </section>
+
+    <section class="card accounts" aria-labelledby="accounts-heading">
+      <h2 id="accounts-heading">System accounts</h2>
+      <p class="muted hint">
+        The bank's own accounts. Below zero is normal: they mirror the money customers hold.
+      </p>
+      <div class="scroll">
+        <table mat-table [dataSource]="r.systemAccounts" class="cards-on-phone">
+          <ng-container matColumnDef="name">
+            <th mat-header-cell *matHeaderCellDef>Account</th>
+            <td mat-cell *matCellDef="let a">
+              <span class="name">{{ a.name }}</span>
+              <span class="muted code">{{ a.systemCode }}</span>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="iban">
+            <th mat-header-cell *matHeaderCellDef>IBAN</th>
+            <td mat-cell *matCellDef="let a" class="number muted">{{ a.iban | iban }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="balance">
+            <th mat-header-cell *matHeaderCellDef class="right">Balance</th>
+            <td mat-cell *matCellDef="let a" class="number right balance">
+              {{ a.balance | money: a.currency }}
+            </td>
+          </ng-container>
+
+          <tr mat-header-row *matHeaderRowDef="columns"></tr>
+          <tr mat-row *matRowDef="let row; columns: columns"></tr>
+        </table>
+      </div>
+    </section>
+  </div>
+} @else if (loading()) {
+  <div role="status" aria-label="Checking the ledger">
+    <span class="skeleton card-skeleton"></span>
+    <span class="skeleton card-skeleton"></span>
+  </div>
+}

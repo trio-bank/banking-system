@@ -1,0 +1,234 @@
+.content {
+  display: grid;
+  gap: 16px;
+  transition: opacity 150ms ease;
+
+  &.busy {
+    opacity: 0.6;
+  }
+}
+
+section.card {
+  padding: 16px 20px;
+}
+
+// ---- Integrity: the verdict, then the three rules ----
+// Green tint with the normal text color (green text would drop below 4.5:1); the words
+// and the icon say it too.
+.status {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: -4px -8px 12px;
+  padding: 12px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--tb-income) 16%, transparent);
+
+  mat-icon {
+    width: 32px;
+    height: 32px;
+    font-size: 32px;
+    color: var(--tb-income);
+  }
+
+  h2 {
+    margin: 0;
+  }
+
+  p {
+    margin: 2px 0 0;
+    font: var(--mat-sys-body-small);
+  }
+
+  &.fail {
+    background: var(--mat-sys-error-container);
+    color: var(--mat-sys-on-error-container);
+
+    mat-icon {
+      color: var(--mat-sys-error);
+    }
+
+    .muted {
+      color: inherit;
+    }
+  }
+}
+
+.rules {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 10px;
+    padding: 10px 0;
+    border-top: 1px solid var(--tb-line);
+  }
+
+  mat-icon {
+    color: var(--tb-income);
+  }
+
+  .fail mat-icon,
+  .fail .rule-result {
+    color: var(--mat-sys-error);
+  }
+
+  .rule-key {
+    color: var(--tb-muted);
+  }
+
+  // No lone last word ("… add up to / 0") when the rule wraps.
+  .rule-text {
+    text-wrap: pretty;
+  }
+
+  .rule-result {
+    font-weight: 700;
+  }
+
+  // Desktop: after the rule on the same line.
+  .total::before {
+    content: ' · ';
+  }
+
+  .phone-result {
+    display: none;
+  }
+}
+
+// Phone: the text gets the whole width, the result column goes away.
+@media (max-width: 599.98px) {
+  .rules {
+    li {
+      grid-template-columns: 24px minmax(0, 1fr);
+      gap: 12px;
+      padding: 12px 0;
+    }
+
+    .rule-result {
+      display: none;
+    }
+
+    .total {
+      display: block;
+      margin-top: 2px;
+      font: var(--mat-sys-body-small);
+
+      &::before {
+        content: none;
+      }
+    }
+
+    .phone-result {
+      display: block;
+      margin-top: 2px;
+      color: var(--mat-sys-error);
+      font-weight: 700;
+    }
+  }
+}
+
+// ---- System accounts ----
+.accounts {
+  .hint {
+    margin: -8px 0 8px;
+    font: var(--mat-sys-body-small);
+  }
+
+  .mat-mdc-table {
+    min-width: 520px;
+  }
+
+  // The table goes edge to edge inside the card.
+  .scroll {
+    margin: 0 -20px -16px;
+  }
+
+  .mat-mdc-header-cell:first-child,
+  .mat-mdc-cell:first-child {
+    padding-left: 20px;
+  }
+
+  .mat-mdc-header-cell:last-child,
+  .mat-mdc-cell:last-child {
+    padding-right: 20px;
+  }
+}
+
+.name {
+  font-weight: 600;
+}
+
+.code {
+  display: block;
+  font: var(--mat-sys-body-small);
+}
+
+.number {
+  white-space: nowrap;
+}
+
+.right {
+  text-align: right;
+}
+
+.balance {
+  font-weight: 600;
+}
+
+.card-skeleton {
+  height: 220px;
+  margin-bottom: 16px;
+  border-radius: 16px;
+}
+
+@media (max-width: 599.98px) {
+  section.card {
+    padding: 12px 16px;
+  }
+
+  .accounts .scroll {
+    margin: 0 -16px -12px;
+  }
+}
+
+// Account cards (< 720px), like the shared rule in admin-page.scss: name and balance on
+// top, the IBAN under them.
+@media (max-width: 719.98px) {
+  .accounts .mat-mdc-table {
+    min-width: 0;
+  }
+
+  .accounts .mat-mdc-row {
+    padding-inline: 20px;
+    grid-template-areas:
+      'name balance'
+      'iban iban';
+  }
+
+  .accounts .mat-mdc-cell:first-child {
+    padding-left: 0;
+  }
+
+  .accounts .mat-mdc-cell:last-child {
+    padding-right: 0;
+  }
+
+  .mat-column-name {
+    grid-area: name;
+  }
+
+  .mat-column-balance {
+    grid-area: balance;
+    justify-self: end;
+  }
+
+  .mat-column-iban {
+    grid-area: iban;
+    font: var(--mat-sys-body-small);
+  }
+}
