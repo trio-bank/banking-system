@@ -1,14 +1,15 @@
 import {
   AdminPartyDto,
+  LedgerEntryDto,
   AdminTransactionDto,
   Channel,
   PageResponse,
   TransactionStatus,
   TransactionType,
 } from '../models';
-import { MockHandler, ok } from './mock-http';
+import { MockHandler, notFound, ok } from './mock-http';
 
-// D10 until the backend has it (#296). The list is made up: about 40 transactions over the
+// D10/D11 until the backend has them (#296). The list is made up: about 40 transactions over the
 // last two months, plus everything booked through the branch cash mock (D8/D9), newest first.
 // Real transactions from the database are not in it.
 
@@ -155,10 +156,39 @@ function seed(): AdminTransactionDto[] {
       bookedAt: at,
     };
   })
+    .map((t, i) => ({ ...t, entries: entriesOf(t, i) }))
     .reverse() // references go up with time
     .map((t) => ({ ...t, reference: nextReference(t.createdAt) }))
     .reverse();
 }
+
+/**
+ * The two ledger entries: the sender is debited, the recipient credited (docs/03).
+ * Made-up balances: customers somewhere in the thousands, the bank's own accounts below zero.
+ */
+function entriesOf(t: AdminTransactionDto, i: number): LedgerEntryDto[] {
+  const balance = (p: AdminPartyDto, n: number) =>
+    p.systemCode
+      ? `-${(n * 9173) % 90000}.00`
+      : `${(n * 2477) % 12000}.${String((n * 31) % 100).padStart(2, '0')}`;
+  return [
+    { party: t.sender, direction: 'DEBIT' as const, n: i + 1 },
+    { party: t.recipient, direction: 'CREDIT' as const, n: i + 7 },
+  ].map(({ party, direction, n }, k) => ({
+    id: `${t.id}-entry-${k + 1}`,
+    accountId: party.accountId,
+    iban: party.iban ?? '',
+    direction,
+    amount: t.amount,
+    balanceAfter: balance(party, n),
+  }));
+}
+
+// GET /admin/transactions/:id, with both entries.
+export const getTransaction: MockHandler = (req, { id }) => {
+  const found = transactions.find((t) => t.id === id);
+  return found ? ok(req, found) : notFound(req, 'Transaction');
+};
 
 // GET /admin/transactions. Filters as in docs/05 D10; IBAN and reference match exactly.
 export const searchTransactions: MockHandler = (req) => {
