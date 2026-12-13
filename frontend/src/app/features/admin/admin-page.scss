@@ -220,7 +220,7 @@ h2 {
   color: var(--mat-sys-error);
 }
 
-// Title row of a search page: the title, and Clear filters on the right when a filter is on.
+// Title row of a search page or the ledger: the title, and a button on the right.
 // The min height keeps the page from moving when the button shows up.
 .search-head {
   display: flex;
@@ -235,7 +235,8 @@ h2 {
     margin: 0;
   }
 
-  .clear {
+  // Clear filters, Check again: small buttons next to the title.
+  > button {
     --mat-button-outlined-container-height: 36px;
   }
 }

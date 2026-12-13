@@ -1,4 +1,4 @@
-import { Route, Routes } from '@angular/router';
+import { Routes } from '@angular/router';
 import { authGuard, guestGuard } from './core/auth/auth.guard';
 import { roleGuard } from './core/auth/role.guard';
 
@@ -95,7 +95,6 @@ export const routes: Routes = [
             (m) => m.CustomerSearchPage,
           ),
       },
-      // Placeholder until its page is built (#288).
       {
         path: 'customers/:customerId',
         title: 'Customer · Trio Bank',
@@ -132,7 +131,14 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/admin/audit/audit-log-page').then((m) => m.AuditLogPage),
       },
-      placeholder('ledger', 'Ledger', 'US-23, US-24'),
+      {
+        path: 'ledger',
+        title: 'Ledger · Trio Bank',
+        loadComponent: () =>
+          import('./features/admin/ledger/ledger-integrity-page').then(
+            (m) => m.LedgerIntegrityPage,
+          ),
+      },
     ],
   },
   {
@@ -141,13 +147,3 @@ export const routes: Routes = [
     loadComponent: () => import('./features/not-found/not-found-page').then((m) => m.NotFoundPage),
   },
 ];
-
-function placeholder(path: string, heading: string, story: string): Route {
-  return {
-    path,
-    title: `${heading} · Trio Bank`,
-    data: { heading, story },
-    loadComponent: () =>
-      import('./features/admin/admin-placeholder-page').then((m) => m.AdminPlaceholderPage),
-  };
-}
