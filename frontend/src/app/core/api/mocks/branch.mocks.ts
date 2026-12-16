@@ -8,6 +8,7 @@ import {
   normalizeIban,
 } from '../../../shared/validators';
 import { isoNow, MockHandler, notFound, ok, problem, validationError } from './mock-http';
+import { rememberAudit } from './audit.mocks';
 import { nextReference, rememberTransaction } from './transactions.mocks';
 
 // D8/D9 until the backend has them (#299). There is no endpoint to find an account by IBAN,
@@ -101,6 +102,12 @@ function book(req: HttpRequest<unknown>, kind: Kind, body: BranchCashRequest): B
   balances.set(iban, after);
   const answer = transaction(kind, iban, body, after);
   rememberTransaction(answer); // so the D10 search mock shows it too
+  rememberAudit('TRANSACTION_POSTED', ['TRANSACTION', answer.id], {
+    reference: answer.reference,
+    type: answer.type,
+    channel: answer.channel,
+    amount: answer.amount,
+  });
   return { answer };
 }
 
