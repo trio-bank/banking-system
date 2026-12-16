@@ -8,13 +8,8 @@ import { MOCK_PRODUCTS, mockAccounts, resetMockBank } from '../../../testing/moc
 import { AccountsApi } from '../../core/api/services/accounts-api';
 import { PaymentsApi } from '../../core/api/services/payments-api';
 import { formatMoney } from '../../shared/pipes';
-import {
-  amountErrorText,
-  formatIbanInput,
-  recipientNameValidator,
-  titleValidator,
-  TransferPage,
-} from './transfer-page';
+import { formatIbanInput, titleValidator } from '../../shared/validators';
+import { amountErrorText, recipientNameValidator, TransferPage } from './transfer-page';
 
 resetMockBank();
 const [PERSONAL, SAVINGS, BLOCKED] = mockAccounts().map((account) => ({ ...account }));

@@ -28,6 +28,17 @@ export const ibanValidator: ValidatorFn = (control: AbstractControl): Validation
   return error ? { iban: error } : null;
 };
 
+/**
+ * The IBAN as the user types it, in groups of 4. The caret stays after the same character,
+ * so typing or deleting in the middle doesn't jump to the end.
+ */
+export function formatIbanInput(raw: string, caret: number): { value: string; caret: number } {
+  const before = raw.slice(0, caret).replace(/\s/g, '').length;
+  const compact = raw.replace(/\s/g, '').toUpperCase().slice(0, 34); // the longest IBAN
+  const value = compact.match(/.{1,4}/g)?.join(' ') ?? '';
+  return { value, caret: before === 0 ? 0 : before + Math.floor((before - 1) / 4) };
+}
+
 /** Standard IBAN check: valid when the result is 1. */
 function mod97(iban: string): number {
   const rearranged = iban.slice(4) + iban.slice(0, 4);

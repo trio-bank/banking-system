@@ -7,7 +7,7 @@ import {
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom, Observable } from 'rxjs';
-import { AdminAccountDto, ProblemDetail } from '../models';
+import { AdminAccountDto, AdminTransactionDto, ProblemDetail } from '../models';
 import { MOCK_DELAY_MS, mockApiInterceptor } from './mock-api.interceptor';
 import { resetMocks } from './mock-routes';
 
@@ -105,6 +105,50 @@ describe('mockApiInterceptor', () => {
 
       await unblock();
       expect(code((await unblock()).error)).toBe('INVALID_STATE_TRANSITION');
+    });
+  });
+  describe('D8/D9 branch cash', () => {
+    const IBAN = 'PL45999000121000000000000001';
+    const cash = (kind: 'deposits' | 'withdrawals', body: object, key = 'key-1') =>
+      send(
+        http.post<AdminTransactionDto>(`${API}/admin/branch/${kind}`, body, {
+          headers: { ...AUTH.headers, 'Idempotency-Key': key },
+        }),
+      );
+
+    it('books a deposit with channel BRANCH and the new balance in the entries', async () => {
+      const { body } = await cash('deposits', { iban: IBAN, amount: '0.01', title: null });
+      expect(body).toMatchObject({
+        type: 'CASH_DEPOSIT',
+        channel: 'BRANCH',
+        amount: '0.01',
+        title: 'Branch cash deposit',
+        recipient: { iban: IBAN },
+      });
+      expect(body?.entries.find((e) => e.iban === IBAN)?.balanceAfter).toBe('5000.01');
+    });
+
+    it('the same key gives the first answer again, other data with it gives 409', async () => {
+      const first = await cash('withdrawals', { iban: IBAN, amount: '100.00' });
+      const again = await cash('withdrawals', { iban: IBAN, amount: '100.00' });
+      expect(again.body).toEqual(first.body);
+      expect(again.body?.entries[0].balanceAfter).toBe('4900.00'); // booked once
+
+      const other = await cash('withdrawals', { iban: IBAN, amount: '200.00' });
+      expect(code(other.error)).toBe('IDEMPOTENCY_KEY_REUSED');
+    });
+
+    it.each([
+      [{ iban: IBAN, amount: '100000.01' }, 'CASH_AMOUNT_INVALID'],
+      [{ iban: IBAN, amount: '5000.01' }, 'INSUFFICIENT_FUNDS'],
+      [{ iban: 'PL45999000121000000000000002', amount: '1.00' }, 'VALIDATION_ERROR'],
+      [
+        { iban: 'PL25999000129000000000000001', amount: '1.00' },
+        'OPERATION_NOT_ALLOWED_FOR_ACCOUNT',
+      ],
+      [{ iban: 'PL61109010140000071219812874', amount: '1.00' }, 'RESOURCE_NOT_FOUND'],
+    ])('withdrawal %o → %s', async (body, expected) => {
+      expect(code((await cash('withdrawals', body)).error)).toBe(expected);
     });
   });
 });

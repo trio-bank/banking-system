@@ -1,5 +1,6 @@
 import { HttpRequest } from '@angular/common/http';
 import { blockAccount, resetAdminMocks, unblockAccount } from './admin.mocks';
+import { branchDeposit, branchWithdrawal, resetBranchMocks } from './branch.mocks';
 import { MockHandler, MockResult, unauthenticated } from './mock-http';
 
 // Loaded lazily by the mock interceptor, so this file and the mock data are not in the
@@ -10,11 +11,14 @@ import { MockHandler, MockResult, unauthenticated } from './mock-http';
 const MOCKS: Record<string, MockHandler> = {
   'POST /admin/accounts/:id/block': blockAccount, // #295
   'POST /admin/accounts/:id/unblock': unblockAccount, // #295
+  'POST /admin/branch/deposits': branchDeposit, // #299
+  'POST /admin/branch/withdrawals': branchWithdrawal, // #299
 };
 
 /** Forgets what the mocks changed. For tests. */
 export function resetMocks(): void {
   resetAdminMocks();
+  resetBranchMocks();
 }
 
 /**
