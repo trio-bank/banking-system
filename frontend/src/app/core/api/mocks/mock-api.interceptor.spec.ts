@@ -189,6 +189,20 @@ describe('mockApiInterceptor', () => {
       ).toBe(true);
     });
 
+    it('D11 gives one transaction with both entries, or 404', async () => {
+      const first = (await find()).body!.content[0];
+      const { body } = await send(
+        http.get<AdminTransactionDto>(`${API}/admin/transactions/${first.id}`, AUTH),
+      );
+      expect(body!.entries.map((e) => [e.direction, e.iban])).toEqual([
+        ['DEBIT', first.sender.iban],
+        ['CREDIT', first.recipient.iban],
+      ]);
+
+      const missing = await send(http.get(`${API}/admin/transactions/nope`, AUTH));
+      expect(code(missing.error)).toBe('RESOURCE_NOT_FOUND');
+    });
+
     it('a branch deposit shows up first, found by its reference', async () => {
       const deposit = await send(
         http.post<AdminTransactionDto>(

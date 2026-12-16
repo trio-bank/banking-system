@@ -1,0 +1,134 @@
+<a class="back" [routerLink]="back">
+  <mat-icon aria-hidden="true">arrow_back</mat-icon>
+  Transactions
+</a>
+
+@if (loading() && !transaction()) {
+  <div role="status" aria-label="Loading the transaction">
+    <span class="skeleton title-skeleton"></span>
+    <span class="skeleton card-skeleton"></span>
+  </div>
+} @else if (notFound()) {
+  <div class="card empty">
+    <h1>Transaction not found</h1>
+    <p>There is no transaction with this id. It may be a wrong link.</p>
+    <a matButton="filled" [routerLink]="back">Back to transactions</a>
+  </div>
+} @else if (error(); as message) {
+  <div class="banner" role="alert">
+    <span>{{ message }}</span>
+    <button matButton type="button" (click)="load()">Try again</button>
+  </div>
+} @else if (transaction(); as t) {
+  <header class="title">
+    <h1>{{ t.type | enumLabel }}</h1>
+    <span class="status-chip" [attr.data-status]="t.status">{{ t.status | enumLabel }}</span>
+    <span class="muted number">{{ t.reference }}</span>
+  </header>
+
+  <div class="grid">
+    <section class="card" aria-labelledby="details-heading">
+      <h2 id="details-heading">Details</h2>
+      <dl>
+        <div>
+          <dt>Amount</dt>
+          <dd class="number amount">{{ t.amount | money: t.currency }}</dd>
+        </div>
+        <div>
+          <dt>Title</dt>
+          <dd>{{ t.title }}</dd>
+        </div>
+        <div>
+          <dt>Channel</dt>
+          <dd>{{ t.channel | enumLabel }}</dd>
+        </div>
+        <div>
+          <dt>Initiated by</dt>
+          <dd>{{ initiatedBy(t) }}</dd>
+        </div>
+        <div>
+          <dt>Created</dt>
+          <dd class="number">{{ t.createdAt | date: 'dd.MM.yyyy, HH:mm:ss' }}</dd>
+        </div>
+        <div>
+          <dt>Booked</dt>
+          <dd class="number">
+            {{ t.bookedAt ? (t.bookedAt | date: 'dd.MM.yyyy, HH:mm:ss') : 'Not yet' }}
+          </dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="card" aria-labelledby="parties-heading">
+      <h2 id="parties-heading">From and to</h2>
+      <dl>
+        @for (side of [t.sender, t.recipient]; track $index) {
+          <div>
+            <dt>{{ $first ? 'From' : 'To' }}</dt>
+            <dd>
+              {{ side.name }}
+              @if (side.systemCode) {
+                <span class="system">Bank account</span>
+              }
+              @if (side.iban) {
+                <span class="muted number iban">{{ side.iban | iban }}</span>
+              }
+            </dd>
+          </div>
+        }
+      </dl>
+    </section>
+  </div>
+
+  <section class="card entries" aria-labelledby="entries-heading">
+    <h2 id="entries-heading">Ledger entries</h2>
+    @if (t.entries.length === 0) {
+      <p class="muted">No ledger entries.</p>
+    } @else {
+      <div class="scroll">
+        <table mat-table [dataSource]="t.entries" class="cards-on-phone">
+          <ng-container matColumnDef="account">
+            <th mat-header-cell *matHeaderCellDef>Account</th>
+            <td mat-cell *matCellDef="let e">
+              <span class="entry-name">{{ entryName(t, e) }}</span>
+              <span class="muted iban">
+                <span class="number desktop-only">{{ e.iban | iban }}</span>
+                <!-- Phone: a short IBAN, so the direction stays on the same line. The full
+                     one is in the tooltip and read out by screen readers. -->
+                <span class="phone-only number" [title]="e.iban | iban">
+                  <span aria-hidden="true">{{ shortIban(e.iban) }}</span>
+                  <span class="sr-only">{{ e.iban | iban }}</span>
+                </span>
+                <span class="phone-only"> · {{ e.direction | enumLabel }}</span>
+              </span>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="direction">
+            <th mat-header-cell *matHeaderCellDef>Direction</th>
+            <td mat-cell *matCellDef="let e">{{ e.direction | enumLabel }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="amount">
+            <th mat-header-cell *matHeaderCellDef class="right">Amount</th>
+            <td mat-cell *matCellDef="let e" class="number right">
+              <!-- Desktop: plain, the Direction column says which way. Phone: with the sign. -->
+              <span class="desktop-only">{{ e.amount | money: t.currency }}</span>
+              <span class="phone-only">{{ e.amount | signedAmount: sign(e) : t.currency }}</span>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="balanceAfter">
+            <th mat-header-cell *matHeaderCellDef class="right">Balance after</th>
+            <td mat-cell *matCellDef="let e" class="number right">
+              {{ e.balanceAfter | money: t.currency }}
+            </td>
+          </ng-container>
+
+          <tr mat-header-row *matHeaderRowDef="entryColumns"></tr>
+          <tr mat-row *matRowDef="let row; columns: entryColumns"></tr>
+        </table>
+      </div>
+    }
+  </section>
+}

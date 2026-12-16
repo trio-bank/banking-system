@@ -19,6 +19,7 @@ import { AdminApi } from '../../../core/api/services/admin-api';
 import { errorMessage } from '../../../core/errors/error-messages';
 import { EnumLabelPipe, IbanPipe, MoneyPipe } from '../../../shared/pipes';
 import { formatAddress } from '../../profile/profile-page';
+import { backUrlFrom } from '../back-to-search';
 import { RELOAD, StatusChangeData, StatusChangeDialog } from '../status-change-dialog';
 
 export type UserAction = 'block' | 'unblock' | 'unlock';
@@ -47,11 +48,6 @@ export function userActions(status: UserStatus): UserAction[] {
 
 export const CUSTOMERS_URL = '/admin/customers';
 
-/** Navigation state the search page sends along, so "Customers" goes back to the same search. */
-export interface BackToSearch {
-  back?: string;
-}
-
 /** Customer details for the admin (US-17, D2): profile with the full PESEL, login, accounts. */
 @Component({
   selector: 'app-customer-details-page',
@@ -66,7 +62,7 @@ export interface BackToSearch {
     RouterLink,
   ],
   templateUrl: './customer-details-page.html',
-  styleUrls: ['../admin-page.scss', './customer-details-page.scss'],
+  styleUrls: ['../admin-page.scss', '../admin-details.scss', './customer-details-page.scss'],
 })
 export class CustomerDetailsPage implements OnDestroy {
   private readonly api = inject(AdminApi);
@@ -76,7 +72,9 @@ export class CustomerDetailsPage implements OnDestroy {
   readonly customerId = input.required<string>();
 
   // A UrlTree, so the query of the search (?q=…&page=…) comes back too.
-  protected readonly back = inject(Router).parseUrl(backUrlFrom(inject(Location).getState()));
+  protected readonly back = inject(Router).parseUrl(
+    backUrlFrom(inject(Location).getState(), CUSTOMERS_URL),
+  );
   protected readonly accountColumns = ['name', 'iban', 'type', 'balance', 'status', 'actions'];
   protected readonly address = formatAddress;
 
@@ -229,10 +227,4 @@ export class CustomerDetailsPage implements OnDestroy {
       },
     });
   }
-}
-
-/** Only our own customer-search URLs, never something else put into the history state. */
-export function backUrlFrom(state: unknown): string {
-  const back = (state as BackToSearch | null)?.back;
-  return typeof back === 'string' && back.startsWith(CUSTOMERS_URL) ? back : CUSTOMERS_URL;
 }
