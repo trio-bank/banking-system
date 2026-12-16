@@ -1,0 +1,211 @@
+<h1>Transactions</h1>
+
+<div class="filters">
+  <!-- Read-only: the days are picked in the calendar, so the end can't be before the start. -->
+  <mat-form-field appearance="outline" subscriptSizing="dynamic" class="period">
+    <mat-label>Period</mat-label>
+    <mat-date-range-input
+      [formGroup]="period"
+      [rangePicker]="picker"
+      [max]="today"
+      (click)="picker.open()"
+    >
+      <input matStartDate formControlName="start" placeholder="From" readonly />
+      <input matEndDate formControlName="end" placeholder="To" readonly />
+    </mat-date-range-input>
+    @if (search().from) {
+      <button
+        matIconSuffix
+        type="button"
+        class="field-button"
+        aria-label="Clear the period"
+        (click)="clearPeriod()"
+      >
+        <mat-icon>close</mat-icon>
+      </button>
+    }
+    <mat-datepicker-toggle matIconSuffix [for]="picker" />
+    <mat-date-range-picker #picker panelClass="tb-calendar" (closed)="periodPicked()" />
+  </mat-form-field>
+
+  <mat-form-field appearance="outline" subscriptSizing="dynamic" class="type">
+    <mat-label>Type</mat-label>
+    <mat-select
+      multiple
+      placeholder="All types"
+      panelClass="tb-select-panel"
+      [value]="search().types"
+      (valueChange)="onTypes($event)"
+    >
+      @for (t of types; track t) {
+        <mat-option [value]="t">{{ t | enumLabel }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+
+  <mat-form-field appearance="outline" subscriptSizing="dynamic" class="status">
+    <mat-label>Status</mat-label>
+    <mat-select
+      panelClass="tb-select-panel"
+      [value]="search().status ?? all"
+      (valueChange)="onStatus($event)"
+    >
+      <mat-option [value]="all">All</mat-option>
+      @for (s of statuses; track s) {
+        <mat-option [value]="s">{{ s | enumLabel }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+
+  <mat-form-field appearance="outline" subscriptSizing="dynamic" class="channel">
+    <mat-label>Channel</mat-label>
+    <mat-select
+      panelClass="tb-select-panel"
+      [value]="search().channel ?? all"
+      (valueChange)="onChannel($event)"
+    >
+      <mat-option [value]="all">All</mat-option>
+      @for (c of channels; track c) {
+        <mat-option [value]="c">{{ c | enumLabel }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+
+  <!-- Room for the error is kept, so it doesn't push the table down when it shows. -->
+  <mat-form-field appearance="outline" class="iban">
+    <mat-label>Account (IBAN)</mat-label>
+    <input
+      matInput
+      [formControl]="iban"
+      autocomplete="off"
+      autocapitalize="characters"
+      spellcheck="false"
+      placeholder="PL00 0000 0000 0000 0000 0000 0000"
+      (keydown.enter)="applyTyped()"
+    />
+    @if (ibanInvalid()) {
+      <mat-hint class="hint-error">Not a valid account number yet.</mat-hint>
+    }
+  </mat-form-field>
+
+  <mat-form-field appearance="outline" class="reference">
+    <mat-label>Reference</mat-label>
+    <input
+      matInput
+      [formControl]="reference"
+      [maxlength]="referenceMax"
+      autocomplete="off"
+      autocapitalize="characters"
+      spellcheck="false"
+      placeholder="TB…"
+      (keydown.enter)="applyTyped()"
+    />
+  </mat-form-field>
+
+  @if (filtered()) {
+    <button matButton type="button" class="clear" (click)="clear()">Clear filters</button>
+  }
+</div>
+
+@if (error(); as message) {
+  <div class="banner" role="alert">
+    <span>{{ message }}</span>
+    <button matButton type="button" (click)="load()">Try again</button>
+  </div>
+} @else if (loading() && !page()) {
+  <div class="card" role="status" aria-label="Loading transactions">
+    @for (i of skeletonRows; track i) {
+      <span class="skeleton row-skeleton"></span>
+    }
+  </div>
+}
+
+@if (page(); as p) {
+  @if (p.totalElements === 0) {
+    <div class="card empty">
+      @if (filtered()) {
+        <!-- Only a hint: the button stays in one place, above, so the page doesn't change shape. -->
+        <p>No transactions match these filters.</p>
+        <p>Change them, or use <strong>Clear filters</strong> above to see all transactions.</p>
+      } @else {
+        <p>No transactions yet.</p>
+      }
+    </div>
+  } @else {
+    <div class="card table-card" [class.busy]="loading()" [attr.aria-busy]="loading()">
+      <div class="scroll">
+        <table
+          mat-table
+          [dataSource]="p.content"
+          [trackBy]="trackTransaction"
+          class="transactions cards-on-phone"
+        >
+          <ng-container matColumnDef="date">
+            <th mat-header-cell *matHeaderCellDef>Date</th>
+            <td mat-cell *matCellDef="let t" class="number date">
+              {{ t.createdAt | date: 'dd.MM.yyyy, HH:mm' }}
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="reference">
+            <th mat-header-cell *matHeaderCellDef>Reference</th>
+            <td mat-cell *matCellDef="let t">
+              <!-- Stretched over the whole row by CSS: the row opens the details. -->
+              <a
+                class="row-link number"
+                [routerLink]="['/admin/transactions', t.id]"
+                [state]="{ back: router.url }"
+              >
+                {{ t.reference }}
+              </a>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="type">
+            <th mat-header-cell *matHeaderCellDef>Type</th>
+            <td mat-cell *matCellDef="let t" class="type">{{ t.type | enumLabel }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="channel">
+            <th mat-header-cell *matHeaderCellDef>Channel</th>
+            <td mat-cell *matCellDef="let t" class="channel muted">{{ t.channel | enumLabel }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="amount">
+            <th mat-header-cell *matHeaderCellDef class="amount">Amount</th>
+            <td mat-cell *matCellDef="let t" class="number amount">
+              {{ t.amount | money: t.currency }}
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="status">
+            <th mat-header-cell *matHeaderCellDef>Status</th>
+            <td mat-cell *matCellDef="let t">
+              <span class="status-chip" [attr.data-status]="t.status">
+                {{ t.status | enumLabel }}
+              </span>
+            </td>
+          </ng-container>
+
+          <tr mat-header-row *matHeaderRowDef="columns"></tr>
+          <tr mat-row *matRowDef="let row; columns: columns"></tr>
+        </table>
+      </div>
+
+      <div class="footer">
+        <span class="count">{{ count(p.totalElements) }}</span>
+        @if (p.totalPages > 1) {
+          <mat-paginator
+            [length]="p.totalElements"
+            [pageIndex]="p.page"
+            [pageSize]="pageSize"
+            [hidePageSize]="true"
+            [disabled]="loading()"
+            (page)="onPage($event)"
+            aria-label="Transaction pages"
+          />
+        }
+      </div>
+    </div>
+  }
+}

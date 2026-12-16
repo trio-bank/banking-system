@@ -1,0 +1,158 @@
+h1 {
+  margin-bottom: 16px;
+}
+
+// Selects on one line on a wide screen; the typed filters under them.
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start; // a hint under one field must not stretch the others
+  gap: 12px;
+  margin-bottom: 4px; // the rest is the room kept for the IBAN hint
+
+  .period {
+    flex: 1 1 260px;
+  }
+
+  .type {
+    flex: 1 1 200px;
+  }
+
+  .status,
+  .channel {
+    flex: 0 1 160px;
+  }
+
+  // No room kept for a hint on the selects: they need their own gap when they wrap.
+  .period,
+  .type,
+  .status,
+  .channel {
+    margin-bottom: 4px;
+  }
+
+  .iban {
+    flex: 2 1 300px;
+  }
+
+  .reference {
+    flex: 1 1 200px;
+  }
+
+  .clear {
+    margin-top: 10px;
+  }
+}
+
+// The small clear button from the history filters: Material's 48px one left too little room
+// for the dates next to the calendar icon.
+.field-button {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--tb-muted);
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--tb-ink);
+  }
+}
+
+// The calendar button the same 36px size (Material sets size and padding from this one variable).
+.period .mat-datepicker-toggle {
+  --mat-icon-button-state-layer-size: 36px;
+}
+
+.hint-error {
+  color: var(--mat-sys-error);
+}
+
+.transactions {
+  min-width: 720px;
+
+  .mat-mdc-row {
+    position: relative;
+
+    &:hover {
+      background: var(--tb-background);
+    }
+  }
+}
+
+.number {
+  white-space: nowrap;
+}
+
+.amount {
+  text-align: right;
+}
+
+@media (max-width: 599.98px) {
+  .filters .status,
+  .filters .channel {
+    flex: 1 1 40%;
+  }
+}
+
+// Cards, like the shared rule in admin-page.scss: what and how much on top, then
+// the reference and status, then when and where.
+@media (max-width: 719.98px) {
+  .transactions {
+    min-width: 0;
+
+    .mat-mdc-row {
+      grid-template-areas:
+        'type amount'
+        'reference status'
+        'date channel';
+    }
+
+    .mat-mdc-cell.amount,
+    .mat-column-status,
+    .mat-column-channel {
+      justify-self: end;
+    }
+  }
+
+  .mat-column-type {
+    grid-area: type;
+    font-weight: 600;
+  }
+
+  .mat-column-amount {
+    grid-area: amount;
+    font-weight: 600;
+  }
+
+  .mat-column-reference {
+    grid-area: reference;
+  }
+
+  .mat-column-status {
+    grid-area: status;
+  }
+
+  .mat-column-date,
+  .mat-column-channel {
+    color: var(--tb-muted);
+    font: var(--mat-sys-body-small);
+  }
+
+  .mat-column-date {
+    grid-area: date;
+  }
+
+  .mat-column-channel {
+    grid-area: channel;
+  }
+
+  // The reference is the link, but on a card the type leads: keep it normal weight.
+  .row-link {
+    font-weight: 400;
+  }
+}

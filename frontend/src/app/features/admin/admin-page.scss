@@ -46,13 +46,16 @@ h2 {
   white-space: nowrap;
 
   // Green tint with the normal text color: green text on it would drop below 4.5:1.
-  &[data-status='ACTIVE'] {
+  &[data-status='ACTIVE'],
+  &[data-status='COMPLETED'] {
     background: color-mix(in srgb, var(--tb-income) 22%, transparent);
     color: var(--tb-ink);
   }
 
   &[data-status='BLOCKED'],
-  &[data-status='LOCKED'] {
+  &[data-status='LOCKED'],
+  &[data-status='REJECTED'],
+  &[data-status='CANCELLED'] {
     background: var(--mat-sys-error-container);
     color: var(--mat-sys-on-error-container);
   }
@@ -129,4 +132,60 @@ h2 {
       text-align: left;
     }
   }
+}
+
+// ---- Search pages (customers, transactions): table card with a footer ----
+
+.table-card {
+  overflow: hidden;
+  transition: opacity 150ms ease;
+
+  &.busy {
+    opacity: 0.6;
+  }
+}
+
+.row-link {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  &:focus-visible {
+    outline: none;
+
+    &::after {
+      outline: 2px solid var(--tb-ink);
+      outline-offset: -2px;
+    }
+  }
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-left: 16px;
+  min-height: 48px;
+  border-top: 1px solid var(--tb-line);
+
+  .mat-mdc-paginator {
+    background: transparent;
+  }
+}
+
+.count {
+  color: var(--tb-muted);
+  font: var(--mat-sys-body-small);
+}
+
+.row-skeleton {
+  height: 20px;
+  margin: 16px;
 }
