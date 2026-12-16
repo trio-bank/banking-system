@@ -1,0 +1,113 @@
+<h1>Customers</h1>
+
+<div class="filters">
+  <!-- Room for the hint is kept, so it doesn't push the page down when it shows. -->
+  <mat-form-field appearance="outline" class="query">
+    <mat-label>Search</mat-label>
+    <input
+      matInput
+      type="search"
+      [formControl]="query"
+      [maxlength]="queryMax"
+      autocomplete="off"
+      spellcheck="false"
+      placeholder="Name, email, customer number or PESEL"
+    />
+    @if (tooShort()) {
+      <mat-hint>Type at least 2 characters.</mat-hint>
+    }
+  </mat-form-field>
+
+  <mat-form-field appearance="outline" subscriptSizing="dynamic" class="status">
+    <mat-label>User status</mat-label>
+    <mat-select
+      panelClass="tb-select-panel"
+      [value]="search().status ?? all"
+      (valueChange)="onStatus($event)"
+    >
+      <mat-option [value]="all">All</mat-option>
+      @for (s of statuses; track s) {
+        <mat-option [value]="s">{{ s | enumLabel }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+</div>
+
+@if (error(); as message) {
+  <div class="banner" role="alert">
+    <span>{{ message }}</span>
+    <button matButton type="button" (click)="load()">Try again</button>
+  </div>
+} @else if (loading() && !page()) {
+  <div class="card" role="status" aria-label="Loading customers">
+    @for (i of skeletonRows; track i) {
+      <span class="skeleton row-skeleton"></span>
+    }
+  </div>
+}
+
+@if (page(); as p) {
+  @if (p.totalElements === 0) {
+    <div class="card empty">
+      @if (filtered()) {
+        <p>No customers match this search.</p>
+        <button matButton type="button" (click)="clear()">Clear search</button>
+      } @else {
+        <p>No customers yet.</p>
+      }
+    </div>
+  } @else {
+    <div class="card table-card" [class.busy]="loading()" [attr.aria-busy]="loading()">
+      <div class="scroll">
+        <table mat-table [dataSource]="p.content" [trackBy]="trackCustomer" class="customers">
+          <ng-container matColumnDef="customerNumber">
+            <th mat-header-cell *matHeaderCellDef>Customer no.</th>
+            <td mat-cell *matCellDef="let c" class="number">{{ c.customerNumber }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="name">
+            <th mat-header-cell *matHeaderCellDef>Name</th>
+            <td mat-cell *matCellDef="let c">
+              <!-- Stretched over the whole row by CSS: the row opens the details. -->
+              <a class="row-link" [routerLink]="['/admin/customers', c.customerId]">
+                {{ c.firstName }} {{ c.lastName }}
+              </a>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="email">
+            <th mat-header-cell *matHeaderCellDef>Email</th>
+            <td mat-cell *matCellDef="let c" class="email">{{ c.email }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="userStatus">
+            <th mat-header-cell *matHeaderCellDef>Status</th>
+            <td mat-cell *matCellDef="let c">
+              <span class="status-chip" [attr.data-status]="c.userStatus">
+                {{ c.userStatus | enumLabel }}
+              </span>
+            </td>
+          </ng-container>
+
+          <tr mat-header-row *matHeaderRowDef="columns"></tr>
+          <tr mat-row *matRowDef="let row; columns: columns"></tr>
+        </table>
+      </div>
+
+      <div class="footer">
+        <span class="count">{{ count(p.totalElements) }}</span>
+        @if (p.totalPages > 1) {
+          <mat-paginator
+            [length]="p.totalElements"
+            [pageIndex]="p.page"
+            [pageSize]="pageSize"
+            [hidePageSize]="true"
+            [disabled]="loading()"
+            (page)="onPage($event)"
+            aria-label="Customer pages"
+          />
+        }
+      </div>
+    </div>
+  }
+}

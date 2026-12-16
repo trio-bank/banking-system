@@ -1,0 +1,154 @@
+// Admin = dense style (docs/07 §13, ADR-0015): plain heading, compact table on a card.
+h1 {
+  margin: 0 0 16px;
+  font: var(--mat-sys-headline-small);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start; // the hint under Search must not stretch the status field
+  gap: 12px;
+  margin-bottom: 4px; // the rest is the room kept for the hint
+
+  .query {
+    flex: 1 1 320px;
+  }
+
+  .status {
+    flex: 0 1 220px;
+  }
+}
+
+.card {
+  border-radius: 16px;
+  background: var(--tb-surface);
+  border: 1px solid var(--tb-line);
+}
+
+.empty {
+  padding: 32px 16px;
+  text-align: center;
+
+  p {
+    margin: 0 0 8px;
+    color: var(--tb-muted);
+  }
+}
+
+.table-card {
+  overflow: hidden;
+  transition: opacity 150ms ease;
+
+  &.busy {
+    opacity: 0.6;
+  }
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+.customers {
+  width: 100%;
+  min-width: 640px;
+  background: transparent;
+
+  --mat-table-row-item-container-height: 44px;
+
+  .mat-mdc-row {
+    position: relative;
+
+    &:hover {
+      background: var(--tb-background);
+    }
+  }
+}
+
+.row-link {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  &:focus-visible {
+    outline: none;
+
+    &::after {
+      outline: 2px solid var(--tb-ink);
+      outline-offset: -2px;
+    }
+  }
+}
+
+.number {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.email {
+  color: var(--tb-muted);
+}
+
+// The label is always there, so the color is only a hint.
+.status-chip {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--tb-chip);
+  font: var(--mat-sys-label-medium);
+  white-space: nowrap;
+
+  &[data-status='BLOCKED'],
+  &[data-status='LOCKED'] {
+    background: var(--mat-sys-error-container);
+    color: var(--mat-sys-on-error-container);
+  }
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-left: 16px;
+  min-height: 48px;
+  border-top: 1px solid var(--tb-line);
+
+  .mat-mdc-paginator {
+    background: transparent;
+  }
+}
+
+.count {
+  color: var(--tb-muted);
+  font: var(--mat-sys-body-small);
+}
+
+.banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 8px 8px 16px;
+  border-left: 4px solid var(--mat-sys-error);
+  border-radius: 4px;
+  background: var(--mat-sys-error-container);
+  color: var(--mat-sys-on-error-container);
+}
+
+.row-skeleton {
+  height: 20px;
+  margin: 16px;
+}
+
+@media (max-width: 599.98px) {
+  .filters .status {
+    flex-basis: 100%;
+  }
+}
