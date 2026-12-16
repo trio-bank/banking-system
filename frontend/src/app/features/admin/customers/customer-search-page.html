@@ -59,7 +59,12 @@
   } @else {
     <div class="card table-card" [class.busy]="loading()" [attr.aria-busy]="loading()">
       <div class="scroll">
-        <table mat-table [dataSource]="p.content" [trackBy]="trackCustomer" class="customers">
+        <table
+          mat-table
+          [dataSource]="p.content"
+          [trackBy]="trackCustomer"
+          class="customers cards-on-phone"
+        >
           <ng-container matColumnDef="customerNumber">
             <th mat-header-cell *matHeaderCellDef>Customer no.</th>
             <td mat-cell *matCellDef="let c" class="number">{{ c.customerNumber }}</td>
@@ -69,7 +74,11 @@
             <th mat-header-cell *matHeaderCellDef>Name</th>
             <td mat-cell *matCellDef="let c">
               <!-- Stretched over the whole row by CSS: the row opens the details. -->
-              <a class="row-link" [routerLink]="['/admin/customers', c.customerId]">
+              <a
+                class="row-link"
+                [routerLink]="['/admin/customers', c.customerId]"
+                [state]="{ back: router.url }"
+              >
                 {{ c.firstName }} {{ c.lastName }}
               </a>
             </td>

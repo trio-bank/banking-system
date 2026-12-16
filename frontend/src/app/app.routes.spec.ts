@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter, Router } from '@angular/router';
+import { provideRouter, Router, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from './app.routes';
 import { CurrentUserDto } from './core/api/models';
@@ -16,7 +16,12 @@ describe('app routes', () => {
   beforeEach(async () => {
     sessionStorage.clear();
     TestBed.configureTestingModule({
-      providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        // Like app.config: route params come in as component inputs.
+        provideRouter(routes, withComponentInputBinding()),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
     });
     harness = await RouterTestingHarness.create();
   });
@@ -133,8 +138,12 @@ describe('app routes', () => {
       expect(harness.routeNativeElement?.querySelector('app-customer-search-page')).not.toBeNull();
     });
 
+    it('/admin/customers/:id opens the customer details', async () => {
+      await harness.navigateByUrl('/admin/customers/42');
+      expect(harness.routeNativeElement?.querySelector('app-customer-details-page')).not.toBeNull();
+    });
+
     it.each([
-      ['/admin/customers/42', 'Customer'],
       ['/admin/transactions', 'Transactions'],
       ['/admin/transactions/7', 'Transaction'],
       ['/admin/branch', 'Branch cash'],
