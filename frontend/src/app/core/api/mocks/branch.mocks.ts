@@ -23,11 +23,19 @@ const balances = new Map<string, number>();
 /** Idempotency-Key → the request it came with and the answer (BR-18). */
 const sent = new Map<string, { request: string; answer: AdminTransactionDto }>();
 let counter = 0;
+/** Cash in the bank's tills: a deposit takes it below zero, a withdrawal brings it back (grosze). */
+let cashMoved = 0;
+
+/** For the ledger mock (D15): how much the branch operations moved Bank cash. */
+export function branchCashMoved(): number {
+  return cashMoved;
+}
 
 export function resetBranchMocks(): void {
   balances.clear();
   sent.clear();
   counter = 0;
+  cashMoved = 0;
 }
 
 type Kind = 'deposit' | 'withdrawal';
@@ -100,6 +108,7 @@ function book(req: HttpRequest<unknown>, kind: Kind, body: BranchCashRequest): B
   }
   const after = kind === 'deposit' ? before + amount : before - amount;
   balances.set(iban, after);
+  cashMoved += kind === 'deposit' ? -amount : amount;
   const answer = transaction(kind, iban, body, after);
   rememberTransaction(answer); // so the D10 search mock shows it too
   rememberAudit('TRANSACTION_POSTED', ['TRANSACTION', answer.id], {

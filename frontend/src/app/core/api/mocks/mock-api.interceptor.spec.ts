@@ -11,6 +11,7 @@ import {
   AdminAccountDto,
   AdminTransactionDto,
   AuditEventDto,
+  LedgerIntegrityDto,
   PageResponse,
   ProblemDetail,
 } from '../models';
@@ -254,6 +255,35 @@ describe('mockApiInterceptor', () => {
         targetType: 'ACCOUNT',
         details: { reason: 'Court order' },
       });
+    });
+  });
+  describe('D15 ledger integrity', () => {
+    const integrity = () =>
+      send(http.get<LedgerIntegrityDto>(`${API}/admin/ledger/integrity`, AUTH));
+    const cash = async () =>
+      (await integrity()).body!.systemAccounts.find((a) => a.systemCode === 'BANK_CASH')!.balance;
+
+    it('is OK and lists the four system accounts', async () => {
+      const { body } = await integrity();
+      expect(body).toMatchObject({ ok: true, totalBalance: '0.00' });
+      expect(body!.systemAccounts.map((a) => a.systemCode)).toEqual([
+        'BANK_CASH',
+        'BANK_INTEREST_EXPENSE',
+        'BANK_TAX_LIABILITY',
+        'BANK_FEE_INCOME',
+      ]);
+    });
+
+    it('a branch deposit takes Bank cash down by the same amount', async () => {
+      expect(await cash()).toBe('-48250.00');
+      await send(
+        http.post(
+          `${API}/admin/branch/deposits`,
+          { iban: 'PL45999000121000000000000001', amount: '100.00' },
+          { headers: { ...AUTH.headers, 'Idempotency-Key': 'k' } },
+        ),
+      );
+      expect(await cash()).toBe('-48350.00');
     });
   });
 });
