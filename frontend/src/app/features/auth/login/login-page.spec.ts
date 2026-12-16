@@ -97,6 +97,8 @@ describe('LoginPage', () => {
 
       expect(login).not.toHaveBeenCalled();
       expect(text()).toContain('This field is required.');
+      // #291: straight to the first field with an error.
+      expect(document.activeElement).toBe(element().querySelector('input[type="email"]'));
     });
 
     it('rejects a malformed email without calling the API', async () => {

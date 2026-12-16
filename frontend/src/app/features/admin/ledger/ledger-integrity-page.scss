@@ -35,9 +35,14 @@ section.card {
     margin: 0;
   }
 
+  // Normal text color: the muted gray is only 4.38:1 on the green tint (#291).
   p {
     margin: 2px 0 0;
     font: var(--mat-sys-body-small);
+
+    &.muted {
+      color: inherit;
+    }
   }
 
   &.fail {

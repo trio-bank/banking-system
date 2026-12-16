@@ -178,6 +178,18 @@ h2 {
   .mat-mdc-paginator {
     background: transparent;
   }
+
+  // At 360px "40 transactions" and "1 – 20 of 40" broke into two lines each (#291).
+  .count,
+  ::ng-deep .mat-mdc-paginator-range-label {
+    white-space: nowrap;
+  }
+
+  @media (max-width: 599.98px) {
+    ::ng-deep .mat-mdc-paginator-range-label {
+      margin: 0 4px;
+    }
+  }
 }
 
 .count {
