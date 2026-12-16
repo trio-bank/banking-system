@@ -11,7 +11,12 @@ import {
 } from '../../../core/api/models';
 import { AdminApi } from '../../../core/api/services/admin-api';
 import { RELOAD, StatusChangeData } from '../status-change-dialog';
-import { backUrlFrom, CustomerDetailsPage, userActions } from './customer-details-page';
+import {
+  accountAction,
+  backUrlFrom,
+  CustomerDetailsPage,
+  userActions,
+} from './customer-details-page';
 import { CustomerSearchPage } from './customer-search-page';
 
 const ID = '149ca121-0d61-4034-a855-6853ecd48a34';
@@ -95,6 +100,8 @@ describe('CustomerDetailsPage', () => {
   const blockUser = vi.fn();
   const unblockUser = vi.fn();
   const unlockUser = vi.fn();
+  const blockAccount = vi.fn();
+  const unblockAccount = vi.fn();
   // The dialog is tested on its own; here it closes at once with `closeWith`.
   let closeWith: unknown;
   let dialogData: StatusChangeData<AdminUserDto> | undefined;
@@ -127,7 +134,9 @@ describe('CustomerDetailsPage', () => {
 
   beforeEach(() => {
     getCustomer.mockReset().mockReturnValue(of(details()));
-    [blockUser, unblockUser, unlockUser, openDialog].forEach((fn) => fn.mockClear());
+    [blockUser, unblockUser, unlockUser, blockAccount, unblockAccount, openDialog].forEach((fn) =>
+      fn.mockClear(),
+    );
     closeWith = undefined;
     dialogData = undefined;
     searchCustomers
@@ -144,7 +153,15 @@ describe('CustomerDetailsPage', () => {
         ),
         {
           provide: AdminApi,
-          useValue: { getCustomer, searchCustomers, blockUser, unblockUser, unlockUser },
+          useValue: {
+            getCustomer,
+            searchCustomers,
+            blockUser,
+            unblockUser,
+            unlockUser,
+            blockAccount,
+            unblockAccount,
+          },
         },
         { provide: MatDialog, useValue: { open: openDialog } },
       ],
@@ -212,6 +229,7 @@ describe('CustomerDetailsPage', () => {
         'Personal',
         '3 020,00 zł',
         'Active',
+        'Block',
       ],
       [
         'Holiday savings',
@@ -219,6 +237,7 @@ describe('CustomerDetailsPage', () => {
         'Savings',
         '2 000,00 zł',
         'Blocked Court order',
+        'Unblock',
       ],
     ]);
   });
@@ -351,6 +370,72 @@ describe('CustomerDetailsPage', () => {
       expect(getCustomer).toHaveBeenCalledTimes(2);
       expect(el.querySelector('.title .status-chip')?.textContent?.trim()).toBe('Blocked');
     });
+  });
+
+  describe('US-19 block and unblock accounts', () => {
+    const accountButtons = (el: HTMLElement) =>
+      [...el.querySelectorAll('tr[mat-row]')].map(
+        (tr) => tr.querySelector('.mat-column-actions button')?.textContent?.trim() ?? null,
+      );
+    const pressInRow = (el: HTMLElement, row: number) => {
+      el.querySelectorAll<HTMLButtonElement>('tr[mat-row] .mat-column-actions button')[row].click();
+      harness.detectChanges();
+    };
+    const statuses = (el: HTMLElement) =>
+      [...el.querySelectorAll('tr[mat-row] .mat-column-status .status-chip')].map((c) =>
+        c.textContent?.trim(),
+      );
+
+    it('an active account gets Block, a blocked one Unblock, a closed one nothing', async () => {
+      const d = details();
+      d.accounts.push({ ...d.accounts[0], id: 'a-3', name: 'Old', status: 'CLOSED' });
+      getCustomer.mockReturnValue(of(d));
+      const el = await open();
+
+      expect(accountButtons(el)).toEqual(['Block', 'Unblock', null]);
+    });
+
+    it('Block needs a reason, calls D6 and shows the account blocked', async () => {
+      const el = await open();
+      // Like the mock: only the changed fields come back.
+      const answer = { id: 'a-1', status: 'BLOCKED', statusReason: 'Court order' };
+      blockAccount.mockReturnValue(of(answer));
+      closeWith = answer;
+
+      pressInRow(el, 0);
+      expect(dialogData).toMatchObject({
+        title: 'Block "Trio Personal Account"?',
+        reasonRequired: true,
+      });
+      (dialogData!.run({ reason: 'Court order' }) as Observable<unknown>).subscribe();
+
+      expect(blockAccount).toHaveBeenCalledWith('a-1', { reason: 'Court order' });
+      expect(statuses(el)).toEqual(['Blocked', 'Blocked']);
+      expect(el.querySelector('tr[mat-row] .mat-column-status')?.textContent).toContain(
+        'Court order',
+      );
+      expect(el.querySelector('tr[mat-row] .mat-column-balance')?.textContent).toMatch(/3\s020,00/);
+      expect(el.querySelector('.notice')?.textContent).toBe('"Trio Personal Account" is blocked.');
+    });
+
+    it('Unblock calls D7, the reason is optional', async () => {
+      const el = await open();
+      unblockAccount.mockReturnValue(of({}));
+
+      pressInRow(el, 1);
+      expect(dialogData?.reasonRequired).toBe(false);
+      (dialogData!.run({}) as Observable<unknown>).subscribe();
+
+      expect(unblockAccount).toHaveBeenCalledWith('a-2', {});
+    });
+  });
+});
+
+describe('accountAction', () => {
+  it('maps the account status to its button', () => {
+    expect(accountAction('ACTIVE')).toBe('block');
+    expect(accountAction('BLOCKED')).toBe('unblock');
+    expect(accountAction('CLOSED')).toBeNull();
   });
 });
 
