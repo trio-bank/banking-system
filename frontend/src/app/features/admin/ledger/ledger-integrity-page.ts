@@ -9,6 +9,7 @@ import { AdminApi } from '../../../core/api/services/admin-api';
 import { errorMessage } from '../../../core/errors/error-messages';
 import { IbanPipe, MoneyPipe } from '../../../shared/pipes';
 import { grosze } from '../../../shared/validators';
+import { InterestJobs } from './interest-jobs';
 
 export interface Invariant {
   key: 'a' | 'b' | 'c';
@@ -42,11 +43,19 @@ export function invariants(r: LedgerIntegrityDto): Invariant[] {
 
 /**
  * Ledger integrity (US-24, D15): are the books balanced, and what the bank's own accounts
- * hold. Checked again with Refresh. The demo interest jobs (#289) will go on this page too.
+ * hold. Checked again with the button, and after a demo interest job runs (US-23).
  */
 @Component({
   selector: 'app-ledger-integrity-page',
-  imports: [DatePipe, IbanPipe, MatButtonModule, MatIconModule, MatTableModule, MoneyPipe],
+  imports: [
+    DatePipe,
+    IbanPipe,
+    InterestJobs,
+    MatButtonModule,
+    MatIconModule,
+    MatTableModule,
+    MoneyPipe,
+  ],
   templateUrl: './ledger-integrity-page.html',
   styleUrls: ['../admin-page.scss', './ledger-integrity-page.scss'],
 })

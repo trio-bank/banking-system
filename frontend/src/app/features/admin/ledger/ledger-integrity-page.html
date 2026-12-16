@@ -93,3 +93,6 @@
     <span class="skeleton card-skeleton"></span>
   </div>
 }
+
+<!-- US-23: the jobs change the bank's accounts, so the ledger is checked again after a run. -->
+<app-interest-jobs class="jobs" (ran)="check()" />
