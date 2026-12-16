@@ -143,7 +143,8 @@
         <dd>{{ formatRate(a.interestRate) }} per year</dd>
       </div>
       <div>
-        <dt>Interest this month</dt>
+        <!-- US-16 wording. 6 decimals from the API, shown rounded to grosze. -->
+        <dt>Interest accrued this month</dt>
         <dd>{{ a.accruedInterest | money: a.currency }}</dd>
       </div>
     }

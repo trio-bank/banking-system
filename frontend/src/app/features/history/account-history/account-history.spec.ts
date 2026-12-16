@@ -230,6 +230,32 @@ describe('AccountHistory', () => {
     expect(rows(el)[person].querySelector('.iban')?.textContent).toMatch(/^PL\d{2}( \d{4}){6}$/);
   });
 
+  it('US-16 capitalization: INTEREST comes in, TAX goes out, both from Trio Bank', async () => {
+    const el = (await render(SAVINGS.id)).nativeElement as HTMLElement;
+    const entries = accountEntries(SAVINGS.id).slice(0, 20);
+    const row = (type: string) => {
+      const i = entries.findIndex((e) => e.type === type);
+      return { entry: entries[i], el: rows(el)[i] };
+    };
+    const interest = row('INTEREST');
+    const tax = row('TAX');
+
+    expect(interest.el.textContent).toContain('Interest capitalization');
+    expect(interest.el.querySelector('mat-icon')?.textContent).toBe('percent');
+    expect(interest.el.querySelector('.amount')?.textContent?.trim()).toBe(
+      `+${formatMoney(interest.entry.amount)}`,
+    );
+    expect(tax.el.textContent).toContain('Interest tax 19%');
+    expect(tax.el.querySelector('mat-icon')?.textContent).toBe('account_balance');
+    expect(tax.el.querySelector('.amount')?.textContent?.trim()).toBe(
+      `−${formatMoney(tax.entry.amount)}`,
+    );
+    for (const r of [interest, tax]) {
+      expect(r.el.querySelector('.counterparty')?.textContent).toBe('Trio Bank');
+      expect(r.el.querySelector('.iban')).toBeNull();
+    }
+  });
+
   describe('filters (US-12)', () => {
     const press = async (fixture: Awaited<ReturnType<typeof render>>, label: string) => {
       const el = fixture.nativeElement as HTMLElement;
