@@ -96,6 +96,17 @@ public interface AccountRepository extends JpaRepository<Account, UUID> {
     @Query(value = "SELECT id FROM accounts WHERE id IN (:ids) ORDER BY id FOR UPDATE", nativeQuery = true)
     List<UUID> lockForUpdate(@Param("ids") Collection<UUID> ids);
 
+    /**
+     * Ids of all savings accounts that are not closed. The interest job decides about each one itself,
+     * under a lock, so the status and balance are not filtered here.
+     */
+    @Query("""
+            select a.id from Account a
+            where a.product.type = com.triobank.product.AccountType.SAVINGS
+              and a.status <> com.triobank.account.AccountStatus.CLOSED
+            order by a.id""")
+    List<UUID> findIdsForAccrual();
+
     /** Pairs of customer id and number of their accounts, for customers that have any. */
     @Query("""
             select a.customer.id, count(a) from Account a

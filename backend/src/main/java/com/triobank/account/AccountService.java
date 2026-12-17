@@ -234,6 +234,27 @@ public class AccountService {
     }
 
     /**
+     * Ids of the savings accounts the daily interest job should look at.
+     */
+    @Transactional(readOnly = true)
+    public List<UUID> listIdsForAccrual() {
+        return accounts.findIdsForAccrual();
+    }
+
+    /**
+     * Loads and locks one account until the end of the transaction, for the interest job.
+     * The lock keeps a transfer from changing the balance while interest is worked out,
+     * and keeps two runs for the same day from both counting it.
+     *
+     * @throws IllegalArgumentException if the account does not exist
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Account getForAccrual(UUID accountId) {
+        accounts.lockForUpdate(List.of(accountId));
+        return loadLocked(accountId);
+    }
+
+    /**
      * Loads and locks the two accounts of a posting until the end of the transaction.
      * For the ledger only; callers have already checked ownership.
      *
