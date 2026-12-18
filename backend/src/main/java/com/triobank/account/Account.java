@@ -112,6 +112,11 @@ public class Account extends BaseEntity {
         lastAccrualDate = day;
     }
 
+    /** Interest has been paid out (or its rounding remainder dropped), so the count starts from zero again. */
+    public void resetAccruedInterest() {
+        accruedInterest = BigDecimal.ZERO.setScale(MoneyConstants.ACCRUAL_SCALE);
+    }
+
     /**
      * Takes money out. Only the ledger calls this, together with writing the ledger entries,
      * so the balance always matches the entries. The ledger also checks that a customer account has enough money.

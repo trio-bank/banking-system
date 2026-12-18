@@ -1,8 +1,9 @@
 package com.triobank.ledger.transaction;
 
+import java.time.YearMonth;
+
 /**
  * Titles and names the backend fills in when the client leaves them out.
- * Interest and tax titles contain the month and will be added together with the interest jobs.
  */
 public final class DefaultTitles {
 
@@ -17,6 +18,16 @@ public final class DefaultTitles {
     public static final String BRANCH_WITHDRAWAL = "Branch cash withdrawal";
 
     private DefaultTitles() {
+    }
+
+    /** E.g. "Interest capitalization 2026-11". */
+    public static String interestCapitalization(YearMonth month) {
+        return "Interest capitalization " + month;
+    }
+
+    /** E.g. "Interest tax 19% 2026-11". */
+    public static String interestTax(YearMonth month) {
+        return "Interest tax 19% " + month;
     }
 
 }

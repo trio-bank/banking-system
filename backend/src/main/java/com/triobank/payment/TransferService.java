@@ -76,7 +76,7 @@ public class TransferService {
         }
 
         boolean own = target.getCustomer().getId().equals(customerId);
-        String senderName = PaymentRules.fullName(source.getCustomer());
+        String senderName = source.getCustomer().getFullName();
         String recipientName;
         if (own) {
             // the customer's own name is used, whatever the request says
