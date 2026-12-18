@@ -30,4 +30,26 @@ class InterestMathTest {
                 .isEqualTo(new BigDecimal("0.000002"));
     }
 
+    @Test
+    void TC52_grossAndTaxAfterThirtyOneDays() {
+        BigDecimal gross = InterestMath.gross(new BigDecimal("33.972590"));
+
+        assertThat(gross).isEqualTo(new BigDecimal("33.97"));
+        assertThat(InterestMath.tax(gross)).isEqualTo(new BigDecimal("6.45"));
+        assertThat(gross.subtract(InterestMath.tax(gross))).isEqualTo(new BigDecimal("27.52"));
+    }
+
+    @Test
+    void lessThanHalfAGroszPaysNothing() {
+        assertThat(InterestMath.gross(new BigDecimal("0.004999"))).isEqualTo(new BigDecimal("0.00"));
+        assertThat(InterestMath.gross(new BigDecimal("0.005000"))).isEqualTo(new BigDecimal("0.00"));
+        assertThat(InterestMath.gross(new BigDecimal("0.015000"))).isEqualTo(new BigDecimal("0.02"));
+    }
+
+    @Test
+    void taxOnOneGroszRoundsToZero() {
+        assertThat(InterestMath.tax(new BigDecimal("0.01"))).isEqualTo(new BigDecimal("0.00"));
+        assertThat(InterestMath.tax(new BigDecimal("0.03"))).isEqualTo(new BigDecimal("0.01"));
+    }
+
 }

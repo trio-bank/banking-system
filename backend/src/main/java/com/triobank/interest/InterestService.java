@@ -7,8 +7,12 @@ import com.triobank.audit.AuditService;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -40,38 +44,60 @@ public class InterestService {
      * Running it again for the same day changes nothing.
      */
     public JobRunResult accrue(LocalDate day) {
+        return run(InterestJob.INTEREST_ACCRUAL, AuditAction.INTEREST_ACCRUAL_RUN, "day", day.toString(),
+                accountService.listIdsForAccrual(), id -> step.accrue(id, day));
+    }
+
+    /**
+     * Pays out the interest accrued on every active savings account and withholds 19% tax,
+     * with the month in the transaction titles. Running it again for the same month posts nothing,
+     * because the accrued interest is already back at zero.
+     */
+    public JobRunResult capitalize(YearMonth month) {
+        return run(InterestJob.INTEREST_CAPITALIZATION, AuditAction.INTEREST_CAPITALIZATION_RUN, "month",
+                month.toString(), accountService.listIdsForCapitalization(), id -> step.capitalize(id, month));
+    }
+
+    private JobRunResult run(InterestJob job, AuditAction action, String parameterName, String parameter,
+                             List<UUID> accountIds, Function<UUID, AccountOutcome> perAccount) {
         Instant startedAt = Instant.now(clock);
         int processed = 0;
         int skipped = 0;
         int failed = 0;
-        for (UUID accountId : accountService.listIdsForAccrual()) {
+        int transactions = 0;
+        for (UUID accountId : accountIds) {
             try {
-                if (step.accrue(accountId, day) == AccrualOutcome.ACCRUED) {
-                    processed++;
-                } else {
+                AccountOutcome outcome = perAccount.apply(accountId);
+                if (outcome.skipped()) {
                     skipped++;
+                } else {
+                    processed++;
+                    transactions += outcome.transactionsCreated();
                 }
             } catch (RuntimeException e) {
                 failed++;
-                log.warn("Interest accrual for account {} on {} failed", accountId, day, e);
+                log.warn("{} for account {} ({}) failed", job, accountId, parameter, e);
             }
         }
         Instant finishedAt = Instant.now(clock);
 
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put(parameterName, parameter);
+        details.put("processedAccounts", processed);
+        details.put("skippedAccounts", skipped);
+        details.put("failedAccounts", failed);
+        if (job == InterestJob.INTEREST_CAPITALIZATION) {
+            details.put("transactionsCreated", transactions);
+        }
         auditService.record(AuditEventCommand.builder()
-                .action(AuditAction.INTEREST_ACCRUAL_RUN)
+                .action(action)
                 .actorRole("SYSTEM")
                 .targetType("JOB")
-                .details(Map.of(
-                        "day", day.toString(),
-                        "processedAccounts", processed,
-                        "skippedAccounts", skipped,
-                        "failedAccounts", failed))
+                .details(details)
                 .build());
-        log.info("Interest accrual for {}: {} accounts processed, {} skipped, {} failed",
-                day, processed, skipped, failed);
-        return new JobRunResult(InterestJob.INTEREST_ACCRUAL, day.toString(), processed, skipped, failed, 0,
-                startedAt, finishedAt);
+        log.info("{} for {}: {} accounts processed, {} skipped, {} failed, {} transactions",
+                job, parameter, processed, skipped, failed, transactions);
+        return new JobRunResult(job, parameter, processed, skipped, failed, transactions, startedAt, finishedAt);
     }
 
 }

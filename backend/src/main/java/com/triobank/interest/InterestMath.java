@@ -9,6 +9,7 @@ import java.math.BigDecimal;
 final class InterestMath {
 
     private static final BigDecimal DAYS_TIMES_PERCENT = new BigDecimal("36500");
+    private static final BigDecimal TAX_RATE = new BigDecimal("0.19");
 
     private InterestMath() {
     }
@@ -20,6 +21,16 @@ final class InterestMath {
     static BigDecimal daily(BigDecimal balance, BigDecimal yearlyRatePercent) {
         return balance.multiply(yearlyRatePercent)
                 .divide(DAYS_TIMES_PERCENT, MoneyConstants.ACCRUAL_SCALE, MoneyConstants.ROUNDING);
+    }
+
+    /** Interest to pay out: the accrued amount rounded to whole grosze. The rest is dropped. */
+    static BigDecimal gross(BigDecimal accrued) {
+        return accrued.setScale(MoneyConstants.SCALE, MoneyConstants.ROUNDING);
+    }
+
+    /** The 19% tax withheld from the paid out interest, rounded to whole grosze. */
+    static BigDecimal tax(BigDecimal gross) {
+        return gross.multiply(TAX_RATE).setScale(MoneyConstants.SCALE, MoneyConstants.ROUNDING);
     }
 
 }

@@ -107,6 +107,17 @@ public interface AccountRepository extends JpaRepository<Account, UUID> {
             order by a.id""")
     List<UUID> findIdsForAccrual();
 
+    /**
+     * Ids of the savings accounts that are not closed and have interest waiting to be paid out.
+     */
+    @Query("""
+            select a.id from Account a
+            where a.product.type = com.triobank.product.AccountType.SAVINGS
+              and a.status <> com.triobank.account.AccountStatus.CLOSED
+              and a.accruedInterest > 0
+            order by a.id""")
+    List<UUID> findIdsForCapitalization();
+
     /** Pairs of customer id and number of their accounts, for customers that have any. */
     @Query("""
             select a.customer.id, count(a) from Account a

@@ -66,4 +66,9 @@ public class Customer extends BaseEntity {
         this.residentialAddress = residentialAddress;
     }
 
+    /** First and last name, as stored on transactions for the customer's side. */
+    public String getFullName() {
+        return firstName + " " + lastName;
+    }
+
 }
