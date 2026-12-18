@@ -232,8 +232,7 @@ class TransferServiceTest {
     private static Customer customer(UUID id, String firstName, String lastName) {
         Customer customer = mock(Customer.class);
         when(customer.getId()).thenReturn(id);
-        when(customer.getFirstName()).thenReturn(firstName);
-        when(customer.getLastName()).thenReturn(lastName);
+        when(customer.getFullName()).thenReturn(firstName + " " + lastName);
         return customer;
     }
 

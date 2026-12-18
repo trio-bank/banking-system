@@ -55,8 +55,7 @@ class AtmServiceTest {
     void customerHasPersonalAccount() {
         Customer customer = mock(Customer.class);
         when(customer.getId()).thenReturn(CUSTOMER_ID);
-        when(customer.getFirstName()).thenReturn("Anna");
-        when(customer.getLastName()).thenReturn("Nowak");
+        when(customer.getFullName()).thenReturn("Anna Nowak");
         product = mock(AccountProduct.class);
         when(product.isAtmAllowed()).thenReturn(true);
         account = mock(Account.class);
