@@ -48,6 +48,7 @@ import {
   moneyValidator,
   normalizeAmount,
 } from '../../../shared/validators';
+import { focusFirstInvalid } from '../../../shared/forms/focus-first-invalid';
 
 export type AtmKind = 'deposit' | 'withdrawal';
 
@@ -137,6 +138,7 @@ export class AtmOperation {
   private readonly accountsApi = inject(AccountsApi);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly kind = input.required<AtmKind>();
   /** Personal accounts only (BR-20). Blocked ones are shown, but can't be chosen. */
@@ -232,6 +234,7 @@ export class AtmOperation {
   protected next(): void {
     this.form.markAllAsTouched();
     if (this.form.invalid) {
+      focusFirstInvalid(this.host.nativeElement);
       return;
     }
     this.idempotencyKey = newIdempotencyKey();

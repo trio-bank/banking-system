@@ -23,6 +23,8 @@
     <button matButton type="button" (click)="load()">Try again</button>
   </div>
 } @else if (details(); as d) {
+  <p class="notice" role="status" [class.blocked]="noticeIsBlock()">{{ notice() }}</p>
+
   <header class="title">
     <h1>{{ d.customer.firstName }} {{ d.customer.lastName }}</h1>
     <span class="status-chip" [attr.data-status]="d.user.status">
@@ -63,7 +65,21 @@
     </section>
 
     <section class="card" aria-labelledby="login-heading">
-      <h2 id="login-heading">Login</h2>
+      <div class="card-head">
+        <h2 id="login-heading">Login</h2>
+        <div class="actions">
+          @for (action of userActions(d.user.status); track action) {
+            <button
+              matButton="outlined"
+              type="button"
+              [class.danger]="action === 'block'"
+              (click)="changeUser(action)"
+            >
+              {{ action === 'block' ? 'Block' : action === 'unblock' ? 'Unblock' : 'Unlock' }}
+            </button>
+          }
+        </div>
+      </div>
       <dl>
         <div>
           <dt>Login email</dt>
@@ -74,7 +90,7 @@
           <dd>
             {{ d.user.status | enumLabel }}
             @if (d.user.statusReason) {
-              <span class="muted">· {{ d.user.statusReason }}</span>
+              <span class="muted reason">· {{ d.user.statusReason }}</span>
             }
           </dd>
         </div>
@@ -110,7 +126,7 @@
           <ng-container matColumnDef="name">
             <th mat-header-cell *matHeaderCellDef>Name</th>
             <td mat-cell *matCellDef="let a">
-              <span class="account-name">{{ a.name }}</span>
+              <span class="account-name" [title]="a.name">{{ a.name }}</span>
             </td>
           </ng-container>
 
@@ -138,7 +154,27 @@
                 {{ a.status | enumLabel }}
               </span>
               @if (a.statusReason) {
-                <span class="muted small">{{ a.statusReason }}</span>
+                <span class="muted small reason" [title]="a.statusReason">{{
+                  a.statusReason
+                }}</span>
+              }
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="actions">
+            <th mat-header-cell *matHeaderCellDef><span class="sr-only">Actions</span></th>
+            <td mat-cell *matCellDef="let a" class="right">
+              @if (accountAction(a.status); as action) {
+                <button
+                  matButton="outlined"
+                  type="button"
+                  class="small-button"
+                  [class.danger]="action === 'block'"
+                  [attr.aria-label]="(action === 'block' ? 'Block ' : 'Unblock ') + a.name"
+                  (click)="changeAccount(a, action)"
+                >
+                  {{ action === 'block' ? 'Block' : 'Unblock' }}
+                </button>
               }
             </td>
           </ng-container>
