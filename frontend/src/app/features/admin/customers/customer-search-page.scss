@@ -20,15 +20,6 @@ h1 {
   }
 }
 
-.table-card {
-  overflow: hidden;
-  transition: opacity 150ms ease;
-
-  &.busy {
-    opacity: 0.6;
-  }
-}
-
 .customers {
   min-width: 640px;
 
@@ -41,57 +32,12 @@ h1 {
   }
 }
 
-.row-link {
-  color: inherit;
-  font-weight: 600;
-  text-decoration: none;
-
-  &::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-  }
-
-  &:focus-visible {
-    outline: none;
-
-    &::after {
-      outline: 2px solid var(--tb-ink);
-      outline-offset: -2px;
-    }
-  }
-}
-
 .number {
   white-space: nowrap;
 }
 
 .email {
   color: var(--tb-muted);
-}
-
-.footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding-left: 16px;
-  min-height: 48px;
-  border-top: 1px solid var(--tb-line);
-
-  .mat-mdc-paginator {
-    background: transparent;
-  }
-}
-
-.count {
-  color: var(--tb-muted);
-  font: var(--mat-sys-body-small);
-}
-
-.row-skeleton {
-  height: 20px;
-  margin: 16px;
 }
 
 @media (max-width: 599.98px) {
