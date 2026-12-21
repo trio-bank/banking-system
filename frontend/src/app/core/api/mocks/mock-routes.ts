@@ -1,5 +1,6 @@
 import { HttpRequest } from '@angular/common/http';
 import { blockAccount, resetAdminMocks, unblockAccount } from './admin.mocks';
+import { auditEvents, resetAuditMocks } from './audit.mocks';
 import { branchDeposit, branchWithdrawal, resetBranchMocks } from './branch.mocks';
 import { getTransaction, resetTransactionMocks, searchTransactions } from './transactions.mocks';
 import { MockHandler, MockResult, unauthenticated } from './mock-http';
@@ -16,6 +17,7 @@ const MOCKS: Record<string, MockHandler> = {
   'POST /admin/branch/withdrawals': branchWithdrawal, // #299
   'GET /admin/transactions': searchTransactions, // #296
   'GET /admin/transactions/:id': getTransaction, // #296
+  'GET /admin/audit-events': auditEvents, // #297
 };
 
 /** Forgets what the mocks changed. For tests. */
@@ -23,6 +25,7 @@ export function resetMocks(): void {
   resetAdminMocks();
   resetBranchMocks();
   resetTransactionMocks();
+  resetAuditMocks();
 }
 
 /**

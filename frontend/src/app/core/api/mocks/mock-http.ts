@@ -11,6 +11,13 @@ export function isoNow(offsetSeconds = 0): string {
   return new Date(Date.now() + offsetSeconds * 1000).toISOString().replace(/\.\d{3}Z$/, 'Z');
 }
 
+/** The day of a time in the browser's time zone (the backend uses Warsaw; close enough here). */
+export function localDay(iso: string): string {
+  const d = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
 export function ok(
   req: HttpRequest<unknown>,
   body: unknown,

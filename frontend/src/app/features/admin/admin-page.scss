@@ -189,3 +189,69 @@ h2 {
   height: 20px;
   margin: 16px;
 }
+
+// ---- Search filters (transactions, audit): period field and typed fields ----
+
+// The small clear button from the history filters: Material's 48px one left too little room
+// for the dates next to the calendar icon.
+.field-button {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--tb-muted);
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--tb-ink);
+  }
+}
+
+// The calendar button the same 36px size (Material sets size and padding from this one variable).
+.period .mat-datepicker-toggle {
+  --mat-icon-button-state-layer-size: 36px;
+}
+
+.hint-error {
+  color: var(--mat-sys-error);
+}
+
+// Title row of a search page: the title, and Clear filters on the right when a filter is on.
+// The min height keeps the page from moving when the button shows up.
+.search-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  min-height: 40px;
+  margin-bottom: 16px;
+
+  h1 {
+    margin: 0;
+  }
+
+  .clear {
+    --mat-button-outlined-container-height: 36px;
+  }
+}
+
+// The period always fits on one line: dates, clear and calendar side by side.
+.filters .period {
+  flex: 0 0 300px;
+  margin-bottom: 4px;
+
+  // Material's suffix box is inside mat-form-field, so only ::ng-deep reaches it.
+  ::ng-deep .mat-mdc-form-field-icon-suffix {
+    display: flex;
+    align-items: center;
+  }
+
+  @media (max-width: 599.98px) {
+    flex-basis: 100%;
+  }
+}

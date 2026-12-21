@@ -1,4 +1,13 @@
-<h1>Transactions</h1>
+<!-- Clear sits by the title: a fixed place that doesn't move when the filters wrap. -->
+<div class="search-head">
+  <h1>Transactions</h1>
+  @if (filtered()) {
+    <button matButton="outlined" type="button" class="clear" (click)="clear()">
+      <mat-icon>filter_alt_off</mat-icon>
+      Clear filters
+    </button>
+  }
+</div>
 
 <div class="filters">
   <!-- Read-only: the days are picked in the calendar, so the end can't be before the start. -->
@@ -88,7 +97,7 @@
     }
   </mat-form-field>
 
-  <mat-form-field appearance="outline" class="reference">
+  <mat-form-field appearance="outline" subscriptSizing="dynamic" class="reference">
     <mat-label>Reference</mat-label>
     <input
       matInput
@@ -101,10 +110,6 @@
       (keydown.enter)="applyTyped()"
     />
   </mat-form-field>
-
-  @if (filtered()) {
-    <button matButton type="button" class="clear" (click)="clear()">Clear filters</button>
-  }
 </div>
 
 @if (error(); as message) {

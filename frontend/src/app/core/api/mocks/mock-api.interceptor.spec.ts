@@ -7,7 +7,13 @@ import {
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom, Observable } from 'rxjs';
-import { AdminAccountDto, AdminTransactionDto, PageResponse, ProblemDetail } from '../models';
+import {
+  AdminAccountDto,
+  AdminTransactionDto,
+  AuditEventDto,
+  PageResponse,
+  ProblemDetail,
+} from '../models';
 import { MOCK_DELAY_MS, mockApiInterceptor } from './mock-api.interceptor';
 import { resetMocks } from './mock-routes';
 import { mockIban } from './transactions.mocks';
@@ -215,6 +221,39 @@ describe('mockApiInterceptor', () => {
       expect((await find()).body!.content[0].reference).toBe(reference);
       const { body } = await find({ reference: reference.toLowerCase() });
       expect(body!.content.map((t) => t.id)).toEqual([deposit.body!.id]);
+    });
+  });
+  describe('D12 audit log', () => {
+    const find = (params: Record<string, string | string[]> = {}) =>
+      send(http.get<PageResponse<AuditEventDto>>(`${API}/admin/audit-events`, { ...AUTH, params }));
+
+    it('gives pages, newest first', async () => {
+      const { body } = await find();
+      expect(body!.totalElements).toBe(51);
+      const times = body!.content.map((e) => e.occurredAt);
+      expect([...times].sort().reverse()).toEqual(times);
+    });
+
+    it('filters by action and by a part of the email', async () => {
+      const failed = await find({ action: ['LOGIN_FAILED', 'USER_LOCKED'], size: '100' });
+      expect(
+        failed.body!.content.every((e) => ['LOGIN_FAILED', 'USER_LOCKED'].includes(e.action)),
+      ).toBe(true);
+
+      const anna = await find({ actorEmail: 'ANNA', size: '100' });
+      expect(anna.body!.totalElements).toBeGreaterThan(0);
+      expect(anna.body!.content.every((e) => e.actorEmail?.includes('anna'))).toBe(true);
+    });
+
+    it('an account block by the admin shows up first', async () => {
+      await block('Court order');
+      const { body } = await find({ targetId: ID });
+      expect(body!.content[0]).toMatchObject({
+        action: 'ACCOUNT_BLOCKED',
+        actorEmail: 'admin@triobank.local',
+        targetType: 'ACCOUNT',
+        details: { reason: 'Court order' },
+      });
     });
   });
 });
