@@ -7,6 +7,8 @@ import { MatTableModule } from '@angular/material/table';
 import { Router, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import {
+  AccountStatus,
+  AdminAccountDto,
   AdminCustomerDetailsDto,
   AdminUserDto,
   ProblemDetail,
@@ -20,6 +22,14 @@ import { formatAddress } from '../../profile/profile-page';
 import { RELOAD, StatusChangeData, StatusChangeDialog } from '../status-change-dialog';
 
 export type UserAction = 'block' | 'unblock' | 'unlock';
+export type AccountAction = 'block' | 'unblock';
+
+/** Block an active account, unblock a blocked one; nothing for a closed one (D6, D7). */
+export function accountAction(status: AccountStatus): AccountAction | null {
+  if (status === 'ACTIVE') return 'block';
+  if (status === 'BLOCKED') return 'unblock';
+  return null;
+}
 
 /** What an admin can do with a user in this status (BR-23, BR-24; D3–D5). */
 export function userActions(status: UserStatus): UserAction[] {
@@ -67,7 +77,7 @@ export class CustomerDetailsPage implements OnDestroy {
 
   // A UrlTree, so the query of the search (?q=…&page=…) comes back too.
   protected readonly back = inject(Router).parseUrl(backUrlFrom(inject(Location).getState()));
-  protected readonly accountColumns = ['name', 'iban', 'type', 'balance', 'status'];
+  protected readonly accountColumns = ['name', 'iban', 'type', 'balance', 'status', 'actions'];
   protected readonly address = formatAddress;
 
   protected readonly details = signal<AdminCustomerDetailsDto | null>(null);
@@ -76,7 +86,10 @@ export class CustomerDetailsPage implements OnDestroy {
   protected readonly error = signal<string | null>(null);
   /** "Anna Nowak is blocked." after a change, read out by screen readers. */
   protected readonly notice = signal<string | null>(null);
+  /** A block reads as a warning (red), unblock and unlock as done (green). */
+  protected readonly noticeIsBlock = signal(false);
   protected readonly userActions = userActions;
+  protected readonly accountAction = accountAction;
   private request?: Subscription;
 
   constructor() {
@@ -134,10 +147,53 @@ export class CustomerDetailsPage implements OnDestroy {
       unlock: 'unlocked',
     };
 
+    this.openDialog({ ...texts[action], run }, (user) => {
+      this.details.update((current) => current && { ...current, user });
+      this.noticeIsBlock.set(action === 'block');
+      this.notice.set(`${name} is ${done[action]}.`);
+    });
+  }
+
+  protected changeAccount(account: AdminAccountDto, action: AccountAction): void {
+    const name = account.name;
+    const block = action === 'block';
+    this.openDialog<AdminAccountDto>(
+      {
+        title: `${block ? 'Block' : 'Unblock'} "${name}"?`,
+        text: block
+          ? 'No money can go out of or into this account until it is unblocked. The balance stays.'
+          : 'Money can go out of and into this account again.',
+        action: block ? 'Block' : 'Unblock',
+        reasonRequired: block,
+        danger: block,
+        run: (request) =>
+          block
+            ? this.api.blockAccount(account.id, { reason: request.reason ?? '' })
+            : this.api.unblockAccount(account.id, request),
+      },
+      (result) => {
+        // Spread over the old one: the mock of D6/D7 answers only the changed fields.
+        this.details.update(
+          (current) =>
+            current && {
+              ...current,
+              accounts: current.accounts.map((a) =>
+                a.id === account.id ? { ...a, ...result } : a,
+              ),
+            },
+        );
+        this.noticeIsBlock.set(block);
+        this.notice.set(`"${name}" is ${block ? 'blocked' : 'unblocked'}.`);
+      },
+    );
+  }
+
+  /** Opens the reason dialog; `done` gets the result, a stale state loads the page again. */
+  private openDialog<T>(data: StatusChangeData<T>, done: (result: T) => void): void {
     this.notice.set(null);
     this.dialog
-      .open<StatusChangeDialog<AdminUserDto>, StatusChangeData<AdminUserDto>>(StatusChangeDialog, {
-        data: { ...texts[action], run },
+      .open<StatusChangeDialog<T>, StatusChangeData<T>, T | typeof RELOAD>(StatusChangeDialog, {
+        data,
         width: '480px',
         maxWidth: 'calc(100vw - 32px)',
       })
@@ -146,8 +202,7 @@ export class CustomerDetailsPage implements OnDestroy {
         if (result === RELOAD) {
           this.load();
         } else if (result) {
-          this.details.update((current) => current && { ...current, user: result });
-          this.notice.set(`${name} is ${done[action]}.`);
+          done(result);
         }
       });
   }
