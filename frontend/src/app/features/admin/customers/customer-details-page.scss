@@ -1,0 +1,199 @@
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 12px;
+  color: var(--tb-muted);
+  text-decoration: none;
+  font: var(--mat-sys-label-large);
+
+  mat-icon {
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+  }
+
+  &:hover {
+    color: var(--tb-ink);
+  }
+}
+
+.title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 16px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+section.card {
+  padding: 16px 20px;
+}
+
+dl {
+  margin: 0;
+
+  div {
+    display: grid;
+    grid-template-columns: 140px minmax(0, 1fr);
+    gap: 12px;
+    padding: 8px 0;
+    border-top: 1px solid var(--tb-line);
+
+    &:first-child {
+      border-top: 0;
+    }
+  }
+
+  dt {
+    color: var(--tb-muted);
+  }
+
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.warn {
+  color: var(--mat-sys-error);
+  font-weight: 600;
+}
+
+.accounts {
+  .mat-mdc-table {
+    min-width: 680px;
+  }
+
+  // The table goes edge to edge inside the card.
+  .scroll {
+    margin: 0 -20px -16px;
+  }
+
+  .mat-mdc-cell,
+  .mat-mdc-header-cell {
+    &:first-child {
+      padding-left: 20px;
+    }
+  }
+}
+
+.account-name {
+  display: block;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.small {
+  display: block;
+  font: var(--mat-sys-body-small);
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.right {
+  text-align: right;
+}
+
+.empty {
+  h1 {
+    margin-bottom: 8px;
+  }
+}
+
+// ---- Loading ----
+.title-skeleton {
+  width: 260px;
+  height: 32px;
+  margin-bottom: 16px;
+}
+
+.card-skeleton {
+  height: 260px;
+  border-radius: 16px;
+}
+
+@media (max-width: 599.98px) {
+  dl div {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+
+  section.card {
+    padding: 12px 16px;
+  }
+
+  .accounts .scroll {
+    margin: 0 -16px -12px;
+  }
+}
+
+// Account cards (< 720px), like the shared rule in admin-page.scss.
+@media (max-width: 719.98px) {
+  // Two cards side by side would break emails in the middle.
+  .grid {
+    grid-template-columns: 1fr;
+  }
+
+  // The desktop width and first-column padding would beat the shared card style.
+  .accounts .mat-mdc-table {
+    min-width: 0;
+  }
+
+  .accounts .mat-mdc-cell:first-child {
+    padding-left: 0;
+  }
+
+  // Name and status, the IBAN under them, type and balance at the bottom.
+  .accounts .mat-mdc-row {
+    padding-inline: 20px; // in line with the card's own padding
+    grid-template-areas:
+      'name status'
+      'iban iban'
+      'type balance';
+  }
+
+  .mat-column-name {
+    grid-area: name;
+  }
+
+  .mat-column-status {
+    grid-area: status;
+    justify-self: end;
+  }
+
+  .mat-column-iban {
+    grid-area: iban;
+    color: var(--tb-muted);
+  }
+
+  .mat-column-type {
+    grid-area: type;
+    color: var(--tb-muted);
+  }
+
+  .mat-mdc-cell.mat-column-balance {
+    grid-area: balance;
+    font-weight: 700;
+    text-align: right;
+  }
+
+  .accounts .mat-mdc-cell.mat-column-status .small {
+    text-align: right;
+  }
+}
+
+@media (max-width: 599.98px) {
+  .accounts .mat-mdc-row {
+    padding-inline: 16px;
+  }
+}

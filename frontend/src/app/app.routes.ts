@@ -95,8 +95,15 @@ export const routes: Routes = [
             (m) => m.CustomerSearchPage,
           ),
       },
-      // Placeholders until their pages are built (#281, #285, #286, #284, #287, #288).
-      placeholder('customers/:customerId', 'Customer', 'US-17'),
+      // Placeholders until their pages are built (#285, #286, #284, #287, #288).
+      {
+        path: 'customers/:customerId',
+        title: 'Customer · Trio Bank',
+        loadComponent: () =>
+          import('./features/admin/customers/customer-details-page').then(
+            (m) => m.CustomerDetailsPage,
+          ),
+      },
       placeholder('transactions', 'Transactions', 'US-21'),
       placeholder('transactions/:transactionId', 'Transaction', 'US-21'),
       placeholder('branch', 'Branch cash', 'US-20'),
