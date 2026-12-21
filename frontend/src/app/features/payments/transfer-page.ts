@@ -53,6 +53,7 @@ import {
   titleValidator,
   trimmedMax,
 } from '../../shared/validators';
+import { focusFirstInvalid } from '../../shared/forms/focus-first-invalid';
 
 export type TransferMode = 'own' | 'other';
 type Step = 'form' | 'confirm' | 'result';
@@ -132,6 +133,7 @@ export class TransferPage {
   private readonly payments = inject(PaymentsApi);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly query = inject(ActivatedRoute).snapshot.queryParamMap;
   /** ?from=<accountId>: "Transfer" on account details starts from that account. */
   private readonly fromId = this.query.get('from');
@@ -323,6 +325,7 @@ export class TransferPage {
   protected next(): void {
     this.form.markAllAsTouched();
     if (this.form.invalid) {
+      focusFirstInvalid(this.host.nativeElement);
       return;
     }
     this.idempotencyKey = newIdempotencyKey();

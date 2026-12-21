@@ -241,9 +241,65 @@ body {
     font-weight: 700;
   }
 
+  // Wider screens: one line always; with a bigger font the pill grows to fit the text, so
+  // nothing jumps when the check moves to the other half.
   @media (min-width: 768px) {
-    width: 340px;
+    width: max-content;
+    min-width: 340px;
   }
+}
+
+// ---- Check mark next to the text, in both pill switches (#291) ----
+// The header switch above and the branch Deposit / Withdraw (kind-toggle). Material pins the
+// check to the left edge and pads the chosen side by 30px, so a short label ended up far
+// from its check. Here the check sits right before the text and both are centered together.
+// .mat-button-toggle twice in the chain: Material's own padding loads later and would win.
+.mat-button-toggle-group:is(.hero-toggle, .kind-toggle) {
+  .mat-button-toggle .mat-button-toggle-button {
+    display: flex;
+    box-sizing: border-box;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 0 12px;
+  }
+
+  .mat-button-toggle-checkbox-wrapper {
+    position: static;
+    display: flex;
+    flex: none;
+    transform: none;
+  }
+
+  .mat-button-toggle-label-content {
+    min-width: 0;
+    padding: 0;
+  }
+
+  // Phone: text that doesn't fit (a narrow screen, a bigger system font) goes to a second
+  // line and the pill grows, instead of being cut off by the pill's edge.
+  @media (max-width: 767.98px) {
+    .mat-button-toggle .mat-button-toggle-button {
+      min-height: var(--mat-button-toggle-height);
+      padding-block: 4px;
+    }
+
+    // start, not center: wrapped lines then stay next to the check, not far from it.
+    .mat-button-toggle-label-content {
+      line-height: 1.25;
+      text-align: start;
+      white-space: normal;
+    }
+  }
+}
+
+// ---- Keyboard focus on every switch (WCAG 2.4.7, #291) ----
+// Material's own focus layer is too faint to see on our pills. A ring in the text color,
+// just inside the pill: the text color always stands out from the pill's own color.
+.mat-button-toggle-group .mat-button-toggle-button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -4px;
+  border-radius: inherit;
 }
 
 // ---- Account picker (ATM, Transfer) ----

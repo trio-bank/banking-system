@@ -38,6 +38,7 @@ import {
   TITLE_MAX,
   titleValidator,
 } from '../../../shared/validators';
+import { focusFirstInvalid } from '../../../shared/forms/focus-first-invalid';
 
 export type BranchKind = 'deposit' | 'withdrawal';
 type Step = 'form' | 'confirm' | 'result';
@@ -113,6 +114,7 @@ export class BranchCashPage {
   private readonly api = inject(AdminApi);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   protected readonly titleMax = TITLE_MAX;
   protected readonly limitsHint = `From ${formatMoney('0.01')} to ${formatMoney('100000.00')}`;
@@ -175,6 +177,7 @@ export class BranchCashPage {
   protected next(): void {
     this.form.markAllAsTouched();
     if (this.form.invalid) {
+      focusFirstInvalid(this.host.nativeElement);
       return;
     }
     const { iban, amount, title } = this.form.getRawValue();
