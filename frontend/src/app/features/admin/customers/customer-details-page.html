@@ -23,6 +23,8 @@
     <button matButton type="button" (click)="load()">Try again</button>
   </div>
 } @else if (details(); as d) {
+  <p class="notice" role="status">{{ notice() }}</p>
+
   <header class="title">
     <h1>{{ d.customer.firstName }} {{ d.customer.lastName }}</h1>
     <span class="status-chip" [attr.data-status]="d.user.status">
@@ -63,7 +65,21 @@
     </section>
 
     <section class="card" aria-labelledby="login-heading">
-      <h2 id="login-heading">Login</h2>
+      <div class="card-head">
+        <h2 id="login-heading">Login</h2>
+        <div class="actions">
+          @for (action of userActions(d.user.status); track action) {
+            <button
+              matButton="outlined"
+              type="button"
+              [class.danger]="action === 'block'"
+              (click)="changeUser(action)"
+            >
+              {{ action === 'block' ? 'Block' : action === 'unblock' ? 'Unblock' : 'Unlock' }}
+            </button>
+          }
+        </div>
+      </div>
       <dl>
         <div>
           <dt>Login email</dt>
