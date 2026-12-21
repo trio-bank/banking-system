@@ -10,13 +10,9 @@ import {
   StatusChangeRequest,
 } from '../../../core/api/models';
 import { AdminApi } from '../../../core/api/services/admin-api';
+import { backUrlFrom } from '../back-to-search';
 import { RELOAD, StatusChangeData } from '../status-change-dialog';
-import {
-  accountAction,
-  backUrlFrom,
-  CustomerDetailsPage,
-  userActions,
-} from './customer-details-page';
+import { accountAction, CustomerDetailsPage, userActions } from './customer-details-page';
 import { CustomerSearchPage } from './customer-search-page';
 
 const ID = '149ca121-0d61-4034-a855-6853ecd48a34';
@@ -447,10 +443,12 @@ describe('userActions', () => {
 });
 
 describe('backUrlFrom', () => {
-  it('takes only a customer-search URL from the history state', () => {
-    expect(backUrlFrom({ back: '/admin/customers?q=an' })).toBe('/admin/customers?q=an');
-    expect(backUrlFrom({ back: 'https://evil.example' })).toBe('/admin/customers');
-    expect(backUrlFrom({ back: 42 })).toBe('/admin/customers');
-    expect(backUrlFrom(null)).toBe('/admin/customers');
+  const URL = '/admin/customers';
+  it('takes only a URL of the given search from the history state', () => {
+    expect(backUrlFrom({ back: '/admin/customers?q=an' }, URL)).toBe('/admin/customers?q=an');
+    expect(backUrlFrom({ back: '/admin/transactions?page=2' }, URL)).toBe(URL);
+    expect(backUrlFrom({ back: 'https://evil.example' }, URL)).toBe(URL);
+    expect(backUrlFrom({ back: 42 }, URL)).toBe(URL);
+    expect(backUrlFrom(null, URL)).toBe(URL);
   });
 });
