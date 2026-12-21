@@ -1,0 +1,105 @@
+@if (available()) {
+  <section class="card" aria-labelledby="jobs-heading">
+    <div class="head">
+      <h2 id="jobs-heading">Interest jobs</h2>
+      <span class="demo">Demo</span>
+    </div>
+    <p class="muted hint">
+      The bank runs these every night. Here you can run them by hand to show interest without
+      waiting. Running the same date or month again changes nothing.
+    </p>
+
+    <div class="jobs">
+      <div class="job">
+        <h3>Daily accrual</h3>
+        <p class="muted">Adds one day of interest to every active savings account.</p>
+        <div class="run">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Day</mat-label>
+            <input matInput [matDatepicker]="picker" [formControl]="day" [max]="yesterday" />
+            <mat-datepicker-toggle matIconSuffix [for]="picker" />
+            <mat-datepicker #picker panelClass="tb-calendar" />
+          </mat-form-field>
+          <button
+            matButton="filled"
+            type="button"
+            [disabled]="running() !== null || day.invalid"
+            (click)="run('accrual')"
+          >
+            {{ running() === 'accrual' ? 'Running…' : 'Run accrual' }}
+          </button>
+        </div>
+        <ng-container
+          *ngTemplateOutlet="
+            outcome;
+            context: { result: results().accrual, error: errors().accrual }
+          "
+        />
+      </div>
+
+      <div class="job">
+        <h3>Monthly capitalization</h3>
+        <p class="muted">Pays the accrued interest to the accounts and withholds 19% tax.</p>
+        <div class="run">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Month</mat-label>
+            <mat-select [formControl]="month">
+              @for (m of months; track m.value) {
+                <mat-option [value]="m.value">{{ m.label }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+          <button
+            matButton="filled"
+            type="button"
+            [disabled]="running() !== null"
+            (click)="run('capitalization')"
+          >
+            {{ running() === 'capitalization' ? 'Running…' : 'Run capitalization' }}
+          </button>
+        </div>
+        <ng-container
+          *ngTemplateOutlet="
+            outcome;
+            context: { result: results().capitalization, error: errors().capitalization }
+          "
+        />
+      </div>
+    </div>
+  </section>
+} @else {
+  <p class="muted unavailable">Interest jobs can be run by hand only in the demo environment.</p>
+}
+
+<ng-template #outcome let-result="result" let-error="error">
+  <div class="outcome" role="status">
+    @if (error) {
+      <p class="error">{{ error }}</p>
+    } @else if (result) {
+      <p class="verdict" [class.same]="nothingChanged(result)">
+        <mat-icon aria-hidden="true">{{
+          nothingChanged(result) ? 'info' : 'check_circle'
+        }}</mat-icon>
+        {{
+          nothingChanged(result)
+            ? 'Already done for ' + jobPeriod(result) + ': nothing changed'
+            : 'Done for ' + jobPeriod(result)
+        }}
+      </p>
+      <dl class="stats">
+        <div>
+          <dt>Processed</dt>
+          <dd>{{ result.processedAccounts }}</dd>
+        </div>
+        <div>
+          <dt>Skipped</dt>
+          <dd>{{ result.skippedAccounts }}</dd>
+        </div>
+        <div>
+          <dt>Transactions</dt>
+          <dd>{{ result.transactionsCreated }}</dd>
+        </div>
+      </dl>
+    }
+  </div>
+</ng-template>

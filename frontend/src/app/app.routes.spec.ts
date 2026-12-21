@@ -143,9 +143,15 @@ describe('app routes', () => {
       expect(harness.routeNativeElement?.querySelector('app-customer-details-page')).not.toBeNull();
     });
 
+    it('/admin/transactions/:id opens the transaction details', async () => {
+      await harness.navigateByUrl('/admin/transactions/7');
+      expect(
+        harness.routeNativeElement?.querySelector('app-transaction-details-page'),
+      ).not.toBeNull();
+    });
+
     it.each([
       ['/admin/transactions', 'Transactions'],
-      ['/admin/transactions/7', 'Transaction'],
       ['/admin/branch', 'Branch cash'],
       ['/admin/audit', 'Audit log'],
       ['/admin/ledger', 'Ledger'],

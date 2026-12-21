@@ -1,0 +1,118 @@
+// The period and the selects on the first line, IBAN and reference on the second.
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start; // a hint under one field must not stretch the others
+  gap: 12px;
+  margin-bottom: 4px; // the rest is the room kept for the IBAN hint
+
+  .type {
+    flex: 1 1 200px;
+  }
+
+  .status,
+  .channel {
+    flex: 0 1 160px;
+  }
+
+  // No room kept for a hint on these: they need their own gap when they wrap.
+  .type,
+  .status,
+  .channel,
+  .reference {
+    margin-bottom: 4px;
+  }
+
+  // Half a line each, so both go to the second line together: the period and the selects
+  // stay on the first one.
+  .iban,
+  .reference {
+    flex: 1 1 calc(50% - 6px);
+    min-width: 240px;
+  }
+}
+
+.transactions {
+  min-width: 720px;
+
+  .mat-mdc-row {
+    position: relative;
+
+    &:hover {
+      background: var(--tb-background);
+    }
+  }
+}
+
+.number {
+  white-space: nowrap;
+}
+
+.amount {
+  text-align: right;
+}
+
+@media (max-width: 599.98px) {
+  .filters .status,
+  .filters .channel {
+    flex: 1 1 40%;
+  }
+}
+
+// Cards, like the shared rule in admin-page.scss: what and how much on top, then
+// the reference and status, then when and where.
+@media (max-width: 719.98px) {
+  .transactions {
+    min-width: 0;
+
+    .mat-mdc-row {
+      grid-template-areas:
+        'type amount'
+        'reference status'
+        'date channel';
+    }
+
+    .mat-mdc-cell.amount,
+    .mat-column-status,
+    .mat-column-channel {
+      justify-self: end;
+    }
+  }
+
+  .mat-column-type {
+    grid-area: type;
+    font-weight: 600;
+  }
+
+  .mat-column-amount {
+    grid-area: amount;
+    font-weight: 600;
+  }
+
+  .mat-column-reference {
+    grid-area: reference;
+  }
+
+  .mat-column-status {
+    grid-area: status;
+  }
+
+  .mat-column-date,
+  .mat-column-channel {
+    color: var(--tb-muted);
+    font: var(--mat-sys-body-small);
+  }
+
+  .mat-column-date {
+    grid-area: date;
+  }
+
+  .mat-column-channel {
+    grid-area: channel;
+  }
+
+  // The reference is the link, but on a card the type leads: keep it normal weight.
+  .row-link {
+    font-weight: 400;
+  }
+}

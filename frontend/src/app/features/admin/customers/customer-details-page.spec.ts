@@ -1,10 +1,18 @@
 import { TestBed } from '@angular/core/testing';
+import { MatDialog } from '@angular/material/dialog';
 import { provideRouter, Router, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { of, throwError } from 'rxjs';
-import { AdminCustomerDetailsDto, ProblemDetail } from '../../../core/api/models';
+import { Observable, of, throwError } from 'rxjs';
+import {
+  AdminCustomerDetailsDto,
+  AdminUserDto,
+  ProblemDetail,
+  StatusChangeRequest,
+} from '../../../core/api/models';
 import { AdminApi } from '../../../core/api/services/admin-api';
-import { backUrlFrom, CustomerDetailsPage } from './customer-details-page';
+import { backUrlFrom } from '../back-to-search';
+import { RELOAD, StatusChangeData } from '../status-change-dialog';
+import { accountAction, CustomerDetailsPage, userActions } from './customer-details-page';
 import { CustomerSearchPage } from './customer-search-page';
 
 const ID = '149ca121-0d61-4034-a855-6853ecd48a34';
@@ -85,6 +93,18 @@ const problem = (code: string) => ({ code, errors: [] }) as unknown as ProblemDe
 describe('CustomerDetailsPage', () => {
   const getCustomer = vi.fn();
   const searchCustomers = vi.fn();
+  const blockUser = vi.fn();
+  const unblockUser = vi.fn();
+  const unlockUser = vi.fn();
+  const blockAccount = vi.fn();
+  const unblockAccount = vi.fn();
+  // The dialog is tested on its own; here it closes at once with `closeWith`.
+  let closeWith: unknown;
+  let dialogData: StatusChangeData<AdminUserDto> | undefined;
+  const openDialog = vi.fn((_: unknown, config: { data: StatusChangeData<AdminUserDto> }) => {
+    dialogData = config.data;
+    return { afterClosed: () => of(closeWith) };
+  });
   let harness: RouterTestingHarness;
 
   const open = async (url = `/admin/customers/${ID}`) => {
@@ -110,6 +130,11 @@ describe('CustomerDetailsPage', () => {
 
   beforeEach(() => {
     getCustomer.mockReset().mockReturnValue(of(details()));
+    [blockUser, unblockUser, unlockUser, blockAccount, unblockAccount, openDialog].forEach((fn) =>
+      fn.mockClear(),
+    );
+    closeWith = undefined;
+    dialogData = undefined;
     searchCustomers
       .mockReset()
       .mockReturnValue(of({ content: [], page: 0, size: 20, totalElements: 0, totalPages: 0 }));
@@ -122,7 +147,19 @@ describe('CustomerDetailsPage', () => {
           ],
           withComponentInputBinding(),
         ),
-        { provide: AdminApi, useValue: { getCustomer, searchCustomers } },
+        {
+          provide: AdminApi,
+          useValue: {
+            getCustomer,
+            searchCustomers,
+            blockUser,
+            unblockUser,
+            unlockUser,
+            blockAccount,
+            unblockAccount,
+          },
+        },
+        { provide: MatDialog, useValue: { open: openDialog } },
       ],
     });
   });
@@ -188,6 +225,7 @@ describe('CustomerDetailsPage', () => {
         'Personal',
         '3 020,00 zł',
         'Active',
+        'Block',
       ],
       [
         'Holiday savings',
@@ -195,6 +233,7 @@ describe('CustomerDetailsPage', () => {
         'Savings',
         '2 000,00 zł',
         'Blocked Court order',
+        'Unblock',
       ],
     ]);
   });
@@ -237,13 +276,179 @@ describe('CustomerDetailsPage', () => {
 
     expect(el.querySelector('a.back')?.getAttribute('href')).toBe('/admin/customers');
   });
+
+  describe('US-18 block, unblock, unlock', () => {
+    const buttons = (el: HTMLElement) =>
+      [...el.querySelectorAll('.actions button')].map((b) => b.textContent?.trim());
+    const press = (el: HTMLElement, label: string) => {
+      [...el.querySelectorAll<HTMLButtonElement>('.actions button')]
+        .find((b) => b.textContent?.trim() === label)!
+        .click();
+      harness.detectChanges();
+    };
+    const send = (request: StatusChangeRequest) => {
+      let result: unknown;
+      (dialogData!.run(request) as Observable<unknown>).subscribe((r) => (result = r));
+      return result;
+    };
+
+    it.each([
+      ['ACTIVE', ['Block']],
+      ['LOCKED', ['Unlock', 'Block']],
+      ['BLOCKED', ['Unblock']],
+      ['PENDING_VERIFICATION', []],
+    ] as const)('a %s user gets %j', async (status, expected) => {
+      getCustomer.mockReturnValue(of(details({ status })));
+      const el = await open();
+
+      expect(buttons(el)).toEqual(expected);
+    });
+
+    it('Block asks for a reason, calls D3 and shows the new status', async () => {
+      const el = await open();
+      const blocked = {
+        ...details().user,
+        status: 'BLOCKED' as const,
+        statusReason: 'Fraud check',
+      };
+      blockUser.mockReturnValue(of(blocked));
+      closeWith = blocked;
+
+      press(el, 'Block');
+
+      expect(dialogData).toMatchObject({ title: 'Block Anna Nowak?', reasonRequired: true });
+      expect(send({ reason: 'Fraud check' })).toEqual(blocked);
+      expect(blockUser).toHaveBeenCalledWith('u-1', { reason: 'Fraud check' });
+      expect(el.querySelector('.title .status-chip')?.textContent?.trim()).toBe('Blocked');
+      expect(el.querySelector('.notice')?.textContent).toBe('Anna Nowak is blocked.');
+      expect(buttons(el)).toEqual(['Unblock']);
+    });
+
+    it('Unlock calls D5, the reason is optional', async () => {
+      getCustomer.mockReturnValue(of(details({ status: 'LOCKED' })));
+      unlockUser.mockReturnValue(of({}));
+      const el = await open();
+
+      press(el, 'Unlock');
+      expect(dialogData?.reasonRequired).toBe(false);
+      send({});
+
+      expect(unlockUser).toHaveBeenCalledWith('u-1', {});
+    });
+
+    it('Unblock calls D4 with the reason given', async () => {
+      getCustomer.mockReturnValue(of(details({ status: 'BLOCKED' })));
+      unblockUser.mockReturnValue(of({}));
+      const el = await open();
+
+      press(el, 'Unblock');
+      send({ reason: 'Checked by phone' });
+
+      expect(unblockUser).toHaveBeenCalledWith('u-1', { reason: 'Checked by phone' });
+    });
+
+    it('Cancel changes nothing', async () => {
+      const el = await open();
+
+      press(el, 'Block');
+
+      expect(el.querySelector('.title .status-chip')?.textContent?.trim()).toBe('Active');
+      expect(el.querySelector('.notice')?.textContent).toBe('');
+    });
+
+    it('loads the customer again when the dialog says the data is out of date', async () => {
+      const el = await open();
+      closeWith = RELOAD;
+      getCustomer.mockReturnValue(of(details({ status: 'BLOCKED' })));
+
+      press(el, 'Block');
+
+      expect(getCustomer).toHaveBeenCalledTimes(2);
+      expect(el.querySelector('.title .status-chip')?.textContent?.trim()).toBe('Blocked');
+    });
+  });
+
+  describe('US-19 block and unblock accounts', () => {
+    const accountButtons = (el: HTMLElement) =>
+      [...el.querySelectorAll('tr[mat-row]')].map(
+        (tr) => tr.querySelector('.mat-column-actions button')?.textContent?.trim() ?? null,
+      );
+    const pressInRow = (el: HTMLElement, row: number) => {
+      el.querySelectorAll<HTMLButtonElement>('tr[mat-row] .mat-column-actions button')[row].click();
+      harness.detectChanges();
+    };
+    const statuses = (el: HTMLElement) =>
+      [...el.querySelectorAll('tr[mat-row] .mat-column-status .status-chip')].map((c) =>
+        c.textContent?.trim(),
+      );
+
+    it('an active account gets Block, a blocked one Unblock, a closed one nothing', async () => {
+      const d = details();
+      d.accounts.push({ ...d.accounts[0], id: 'a-3', name: 'Old', status: 'CLOSED' });
+      getCustomer.mockReturnValue(of(d));
+      const el = await open();
+
+      expect(accountButtons(el)).toEqual(['Block', 'Unblock', null]);
+    });
+
+    it('Block needs a reason, calls D6 and shows the account blocked', async () => {
+      const el = await open();
+      // Like the mock: only the changed fields come back.
+      const answer = { id: 'a-1', status: 'BLOCKED', statusReason: 'Court order' };
+      blockAccount.mockReturnValue(of(answer));
+      closeWith = answer;
+
+      pressInRow(el, 0);
+      expect(dialogData).toMatchObject({
+        title: 'Block "Trio Personal Account"?',
+        reasonRequired: true,
+      });
+      (dialogData!.run({ reason: 'Court order' }) as Observable<unknown>).subscribe();
+
+      expect(blockAccount).toHaveBeenCalledWith('a-1', { reason: 'Court order' });
+      expect(statuses(el)).toEqual(['Blocked', 'Blocked']);
+      expect(el.querySelector('tr[mat-row] .mat-column-status')?.textContent).toContain(
+        'Court order',
+      );
+      expect(el.querySelector('tr[mat-row] .mat-column-balance')?.textContent).toMatch(/3\s020,00/);
+      expect(el.querySelector('.notice')?.textContent).toBe('"Trio Personal Account" is blocked.');
+    });
+
+    it('Unblock calls D7, the reason is optional', async () => {
+      const el = await open();
+      unblockAccount.mockReturnValue(of({}));
+
+      pressInRow(el, 1);
+      expect(dialogData?.reasonRequired).toBe(false);
+      (dialogData!.run({}) as Observable<unknown>).subscribe();
+
+      expect(unblockAccount).toHaveBeenCalledWith('a-2', {});
+    });
+  });
+});
+
+describe('accountAction', () => {
+  it('maps the account status to its button', () => {
+    expect(accountAction('ACTIVE')).toBe('block');
+    expect(accountAction('BLOCKED')).toBe('unblock');
+    expect(accountAction('CLOSED')).toBeNull();
+  });
+});
+
+describe('userActions', () => {
+  it('unknown statuses get no buttons', () => {
+    expect(userActions('CLOSED')).toEqual([]);
+    expect(userActions('SOMETHING_NEW' as never)).toEqual([]);
+  });
 });
 
 describe('backUrlFrom', () => {
-  it('takes only a customer-search URL from the history state', () => {
-    expect(backUrlFrom({ back: '/admin/customers?q=an' })).toBe('/admin/customers?q=an');
-    expect(backUrlFrom({ back: 'https://evil.example' })).toBe('/admin/customers');
-    expect(backUrlFrom({ back: 42 })).toBe('/admin/customers');
-    expect(backUrlFrom(null)).toBe('/admin/customers');
+  const URL = '/admin/customers';
+  it('takes only a URL of the given search from the history state', () => {
+    expect(backUrlFrom({ back: '/admin/customers?q=an' }, URL)).toBe('/admin/customers?q=an');
+    expect(backUrlFrom({ back: '/admin/transactions?page=2' }, URL)).toBe(URL);
+    expect(backUrlFrom({ back: 'https://evil.example' }, URL)).toBe(URL);
+    expect(backUrlFrom({ back: 42 }, URL)).toBe(URL);
+    expect(backUrlFrom(null, URL)).toBe(URL);
   });
 });

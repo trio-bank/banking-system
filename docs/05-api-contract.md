@@ -615,7 +615,9 @@ interface JobRunResponse {
 
 Until an endpoint is implemented, the frontend may answer it with an HTTP interceptor returning the example payloads from this document. When the backend endpoint is merged into `develop`, the mock is removed in the same sprint.
 
-Sprint 2 mocks (P1, C1–C5, T3, T4) are removed: the frontend now talks only to the real API. Unit tests use fixtures from `frontend/src/testing/`.
+Sprint 2 mocks (P1, C1–C5, T3, T4) are removed. Unit tests use fixtures from `frontend/src/testing/`.
+
+Sprint 4 mocks, until the backend has them: D6, D7 (`core/api/mocks/admin.mocks.ts`), D8, D9 (`core/api/mocks/branch.mocks.ts`), D10, D11 (`core/api/mocks/transactions.mocks.ts`), D12 (`core/api/mocks/audit.mocks.ts`), D13, D14 (`core/api/mocks/jobs.mocks.ts`), D15 (`core/api/mocks/ledger.mocks.ts`). The list is `MOCKS` in `mock-routes.ts`; `environment.useMocks: false` turns all of them off.
 
 To mock a new endpoint, bring the interceptor back from git history (`mock-api.interceptor.ts`, `mock-routes.ts`, `mock-http.ts`):
 
