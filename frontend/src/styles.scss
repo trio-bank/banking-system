@@ -335,9 +335,23 @@ body {
     0 16px 32px -12px rgb(0 0 0 / 35%);
   --mat-pseudo-checkbox-full-selected-icon-color: var(--tb-brand);
   --mat-pseudo-checkbox-full-selected-checkmark-color: var(--tb-on-brand);
+  // One choice (admin status): bold on a light yellow, with a check mark, not color only.
+  --mat-pseudo-checkbox-minimal-selected-checkmark-color: var(--tb-ink);
+  --mat-option-selected-state-layer-color: color-mix(in srgb, var(--tb-brand) 28%, transparent);
+  --mat-option-selected-state-label-text-color: var(--tb-ink);
+  max-height: 340px; // six options without a scroll bar
 
   .mat-mdc-option {
     border-radius: 10px;
+  }
+
+  // A small gap, so the rounded highlight of one option doesn't touch the next.
+  .mat-mdc-option + .mat-mdc-option {
+    margin-top: 4px;
+  }
+
+  .mat-mdc-option.mdc-list-item--selected:not(.mat-mdc-option-multiple) {
+    font-weight: 700;
   }
 }
 
