@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, ElementRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -14,6 +14,7 @@ import { AuthApi } from '../../../core/api/services/auth-api';
 import { AuthStore, homeUrl } from '../../../core/auth/auth.store';
 import { errorMessage, fieldErrorMessage } from '../../../core/errors/error-messages';
 import { AuthLayout } from '../auth-layout/auth-layout';
+import { focusFirstInvalid } from '../../../shared/forms/focus-first-invalid';
 
 // Why the user ended up here: /login?reason=expired
 const REASON_MESSAGES: Record<string, string> = {
@@ -41,6 +42,7 @@ const REASON_MESSAGES: Record<string, string> = {
   ],
 })
 export class LoginPage {
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly authApi = inject(AuthApi);
   private readonly store = inject(AuthStore);
   private readonly router = inject(Router);
@@ -102,6 +104,7 @@ export class LoginPage {
     }
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      focusFirstInvalid(this.host.nativeElement);
       return;
     }
     this.notice.set(null);

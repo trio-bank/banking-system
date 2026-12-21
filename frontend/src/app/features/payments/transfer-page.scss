@@ -265,3 +265,24 @@ dd {
     }
   }
 }
+
+// Toggle text: full on wider screens, short on a phone (#291). line-height 1: the spans
+// would otherwise take the pill's 44px line height and push it to 45px.
+.hero-toggle .wide,
+.hero-toggle .narrow {
+  line-height: 1;
+}
+
+.hero-toggle .narrow {
+  display: none;
+}
+
+@media (max-width: 599.98px) {
+  .hero-toggle .wide {
+    display: none;
+  }
+
+  .hero-toggle .narrow {
+    display: inline;
+  }
+}

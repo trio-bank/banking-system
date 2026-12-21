@@ -1,0 +1,146 @@
+<header class="title">
+  <h1>Branch cash</h1>
+  <!-- Only on the form: the confirmation and the result belong to one operation. -->
+  @if (step() === 'form') {
+    <mat-button-toggle-group
+      class="kind-toggle"
+      aria-label="Operation"
+      [value]="kind()"
+      (change)="switchKind($event.value)"
+    >
+      <mat-button-toggle value="deposit">Deposit</mat-button-toggle>
+      <mat-button-toggle value="withdrawal">Withdraw</mat-button-toggle>
+    </mat-button-toggle-group>
+  }
+</header>
+
+@switch (step()) {
+  @case ('form') {
+    <form class="card step" [formGroup]="form" (ngSubmit)="next()">
+      <h2>{{ texts().operation }}</h2>
+      <mat-form-field appearance="outline">
+        <mat-label>Customer account (IBAN)</mat-label>
+        <input
+          #focusTarget
+          #ibanInput
+          matInput
+          formControlName="iban"
+          autocomplete="off"
+          autocapitalize="characters"
+          spellcheck="false"
+          placeholder="PL00 0000 0000 0000 0000 0000 0000"
+          (input)="onIbanInput(ibanInput)"
+          (blur)="onIbanBlur()"
+        />
+        <mat-error>{{ ibanError() }}</mat-error>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Amount</mat-label>
+        <input matInput formControlName="amount" inputmode="decimal" autocomplete="off" />
+        <span matTextSuffix>zł</span>
+        <mat-hint>{{ limitsHint }}</mat-hint>
+        <mat-error>{{ amountError() }}</mat-error>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Title (optional)</mat-label>
+        <input
+          matInput
+          formControlName="title"
+          autocomplete="off"
+          [placeholder]="texts().operation"
+        />
+        <mat-hint align="end">{{ titleLength() }} / {{ titleMax }}</mat-hint>
+        <mat-error>{{ titleError() }}</mat-error>
+      </mat-form-field>
+
+      <div class="actions">
+        <button matButton="filled" type="submit">Next</button>
+      </div>
+    </form>
+  }
+
+  @case ('confirm') {
+    @if (request(); as r) {
+      <section class="card step">
+        <h2 #focusTarget tabindex="-1">Check and confirm</h2>
+        <dl class="rows">
+          <div>
+            <dt>Operation</dt>
+            <dd>{{ texts().operation }}</dd>
+          </div>
+          <div>
+            <dt>Account</dt>
+            <dd class="number">{{ r.iban | iban }}</dd>
+          </div>
+          <div>
+            <dt>Amount</dt>
+            <dd class="number amount">{{ r.amount | money }}</dd>
+          </div>
+          <div>
+            <dt>Title</dt>
+            <dd [class.muted]="!r.title">{{ r.title ?? texts().operation }}</dd>
+          </div>
+        </dl>
+
+        @if (error(); as message) {
+          <div class="banner" role="alert">{{ message }}</div>
+        }
+
+        <div class="actions">
+          <button matButton="filled" type="button" [disabled]="sending()" (click)="confirm()">
+            {{ sending() ? texts().busy : 'Confirm' }}
+          </button>
+          <button matButton="outlined" type="button" [disabled]="sending()" (click)="back()">
+            Back
+          </button>
+        </div>
+      </section>
+    }
+  }
+
+  @case ('result') {
+    @if (transaction(); as t) {
+      <section class="card step">
+        <div class="result" role="status">
+          <span class="done-icon" aria-hidden="true"><mat-icon>check</mat-icon></span>
+          <h2 #focusTarget tabindex="-1">{{ texts().done }}</h2>
+          <p class="big number" [class.incoming]="texts().direction === 'INCOMING'">
+            {{ t.amount | signedAmount: texts().direction : t.currency }}
+          </p>
+        </div>
+        <dl class="rows">
+          <div>
+            <dt>Customer</dt>
+            <dd>{{ customer(t).name }}</dd>
+          </div>
+          <div>
+            <dt>Account</dt>
+            <dd class="number">{{ customer(t).iban | iban }}</dd>
+          </div>
+          @if (newBalance(t); as balance) {
+            <div>
+              <dt>New balance</dt>
+              <dd class="number">{{ balance | money: t.currency }}</dd>
+            </div>
+          }
+          <div>
+            <dt>Title</dt>
+            <dd>{{ t.title }}</dd>
+          </div>
+          <div>
+            <dt>Reference</dt>
+            <dd class="number reference">{{ t.reference }}</dd>
+          </div>
+        </dl>
+        <div class="actions">
+          <button matButton="filled" type="button" (click)="startOver()">New operation</button>
+          <a matButton="outlined" [routerLink]="['/admin/transactions', t.id]">
+            Transaction details
+          </a>
+        </div>
+      </section>
+    }
+  }
+}
