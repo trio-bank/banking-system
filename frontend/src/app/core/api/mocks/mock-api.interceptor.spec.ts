@@ -11,6 +11,7 @@ import {
   AdminAccountDto,
   AdminTransactionDto,
   AuditEventDto,
+  JobRunResponse,
   LedgerIntegrityDto,
   PageResponse,
   ProblemDetail,
@@ -284,6 +285,61 @@ describe('mockApiInterceptor', () => {
         ),
       );
       expect(await cash()).toBe('-48350.00');
+    });
+  });
+  describe('D13/D14 interest jobs', () => {
+    const accrue = (date: string) =>
+      send(
+        http.post<JobRunResponse>(`${API}/admin/jobs/interest-accrual`, null, {
+          ...AUTH,
+          params: { date },
+        }),
+      );
+    const capitalize = (month: string) =>
+      send(
+        http.post<JobRunResponse>(`${API}/admin/jobs/interest-capitalization`, null, {
+          ...AUTH,
+          params: { month },
+        }),
+      );
+    const system = async (code: string) =>
+      (
+        await send(http.get<LedgerIntegrityDto>(`${API}/admin/ledger/integrity`, AUTH))
+      ).body!.systemAccounts.find((a) => a.systemCode === code)!.balance;
+
+    it('accrues the active savings accounts once per day; the blocked one is skipped', async () => {
+      expect((await accrue('2026-12-12')).body).toMatchObject({
+        job: 'INTEREST_ACCRUAL',
+        parameter: '2026-12-12',
+        processedAccounts: 2,
+        skippedAccounts: 1,
+        transactionsCreated: 0,
+      });
+      // Again, or an earlier day: nothing to do (BR-21).
+      expect((await accrue('2026-12-12')).body).toMatchObject({ processedAccounts: 0 });
+      expect((await accrue('2026-12-11')).body).toMatchObject({ processedAccounts: 0 });
+    });
+
+    it('capitalizes once per month: interest and 19% tax move the system accounts', async () => {
+      await accrue('2026-12-12');
+      // A day at 4%: 10 000 → 1.095890 → 1.10 (tax 0.21); 25 000 → 2.739726 → 2.74 (tax 0.52).
+      expect((await capitalize('2026-11')).body).toMatchObject({
+        processedAccounts: 2,
+        transactionsCreated: 4,
+      });
+      expect(await system('BANK_INTEREST_EXPENSE')).toBe('-316.31');
+      expect(await system('BANK_TAX_LIABILITY')).toBe('60.10');
+
+      expect((await capitalize('2026-11')).body).toMatchObject({
+        processedAccounts: 0,
+        transactionsCreated: 0,
+      });
+      expect(await system('BANK_INTEREST_EXPENSE')).toBe('-316.31');
+    });
+
+    it('turns down a wrong date or month', async () => {
+      expect(code((await accrue('12.12.2026')).error)).toBe('VALIDATION_ERROR');
+      expect(code((await capitalize('2026-13')).error)).toBe('VALIDATION_ERROR');
     });
   });
 });

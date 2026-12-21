@@ -1,11 +1,12 @@
 import { LedgerIntegrityDto, SystemAccountDto } from '../models';
 import { fromGrosze, grosze } from '../../../shared/validators';
 import { branchCashMoved } from './branch.mocks';
+import { interestMoved } from './jobs.mocks';
 import { isoNow, MockHandler, ok } from './mock-http';
 import { mockIban } from './transactions.mocks';
 
-// D15 until the backend has it (#298). The bank's own accounts with made-up balances; Bank cash
-// also moves with the branch cash mock (D8/D9). The mock has no ledger to check, so the
+// D15 until the backend has it (#298). The bank's own accounts with made-up balances; they
+// move with the branch cash mock (D8/D9) and the interest jobs mock (D13/D14). The mock has no ledger to check, so the
 // invariants always hold here: the FAIL view is covered by the unit tests.
 
 const SYSTEM: Omit<SystemAccountDto, 'balance'>[] = [
@@ -31,11 +32,15 @@ const START: Record<string, string> = {
 
 // GET /admin/ledger/integrity
 export const ledgerIntegrity: MockHandler = (req) => {
+  const { paid, withheld } = interestMoved();
+  const moved: Record<string, number> = {
+    BANK_CASH: branchCashMoved(),
+    BANK_INTEREST_EXPENSE: -paid,
+    BANK_TAX_LIABILITY: withheld,
+  };
   const systemAccounts = SYSTEM.map((a) => ({
     ...a,
-    balance: fromGrosze(
-      grosze(START[a.systemCode]) + (a.systemCode === 'BANK_CASH' ? branchCashMoved() : 0),
-    ),
+    balance: fromGrosze(grosze(START[a.systemCode]) + (moved[a.systemCode] ?? 0)),
   }));
   const body: LedgerIntegrityDto = {
     checkedAt: isoNow(),
