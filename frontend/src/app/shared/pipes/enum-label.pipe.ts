@@ -26,6 +26,14 @@ export const ENUM_LABELS: Readonly<Record<string, string>> = {
   // Role
   CUSTOMER: 'Customer',
   ADMIN: 'Admin',
+  // EntryDirection (ledger)
+  DEBIT: 'Debit',
+  CREDIT: 'Credit',
+  // SystemAccountCode
+  BANK_CASH: 'Bank cash',
+  BANK_INTEREST_EXPENSE: 'Interest expense',
+  BANK_TAX_LIABILITY: 'Tax liability',
+  BANK_FEE_INCOME: 'Fee income',
   // Channel
   WEB: 'Online',
   ATM: 'ATM',

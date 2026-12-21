@@ -1,4 +1,4 @@
-import { Route, Routes } from '@angular/router';
+import { Routes } from '@angular/router';
 import { authGuard, guestGuard } from './core/auth/auth.guard';
 import { roleGuard } from './core/auth/role.guard';
 
@@ -95,7 +95,6 @@ export const routes: Routes = [
             (m) => m.CustomerSearchPage,
           ),
       },
-      // Placeholders until their pages are built (#285, #286, #284, #287, #288).
       {
         path: 'customers/:customerId',
         title: 'Customer · Trio Bank',
@@ -104,11 +103,42 @@ export const routes: Routes = [
             (m) => m.CustomerDetailsPage,
           ),
       },
-      placeholder('transactions', 'Transactions', 'US-21'),
-      placeholder('transactions/:transactionId', 'Transaction', 'US-21'),
-      placeholder('branch', 'Branch cash', 'US-20'),
-      placeholder('audit', 'Audit log', 'US-22'),
-      placeholder('ledger', 'Ledger', 'US-23, US-24'),
+      {
+        path: 'transactions',
+        title: 'Transactions · Trio Bank',
+        loadComponent: () =>
+          import('./features/admin/transactions/transaction-search-page').then(
+            (m) => m.TransactionSearchPage,
+          ),
+      },
+      {
+        path: 'transactions/:transactionId',
+        title: 'Transaction · Trio Bank',
+        loadComponent: () =>
+          import('./features/admin/transactions/transaction-details-page').then(
+            (m) => m.TransactionDetailsPage,
+          ),
+      },
+      {
+        path: 'branch',
+        title: 'Branch cash · Trio Bank',
+        loadComponent: () =>
+          import('./features/admin/branch/branch-cash-page').then((m) => m.BranchCashPage),
+      },
+      {
+        path: 'audit',
+        title: 'Audit log · Trio Bank',
+        loadComponent: () =>
+          import('./features/admin/audit/audit-log-page').then((m) => m.AuditLogPage),
+      },
+      {
+        path: 'ledger',
+        title: 'Ledger · Trio Bank',
+        loadComponent: () =>
+          import('./features/admin/ledger/ledger-integrity-page').then(
+            (m) => m.LedgerIntegrityPage,
+          ),
+      },
     ],
   },
   {
@@ -117,13 +147,3 @@ export const routes: Routes = [
     loadComponent: () => import('./features/not-found/not-found-page').then((m) => m.NotFoundPage),
   },
 ];
-
-function placeholder(path: string, heading: string, story: string): Route {
-  return {
-    path,
-    title: `${heading} · Trio Bank`,
-    data: { heading, story },
-    loadComponent: () =>
-      import('./features/admin/admin-placeholder-page').then((m) => m.AdminPlaceholderPage),
-  };
-}

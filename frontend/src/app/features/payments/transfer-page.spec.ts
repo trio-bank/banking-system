@@ -8,13 +8,8 @@ import { MOCK_PRODUCTS, mockAccounts, resetMockBank } from '../../../testing/moc
 import { AccountsApi } from '../../core/api/services/accounts-api';
 import { PaymentsApi } from '../../core/api/services/payments-api';
 import { formatMoney } from '../../shared/pipes';
-import {
-  amountErrorText,
-  formatIbanInput,
-  recipientNameValidator,
-  titleValidator,
-  TransferPage,
-} from './transfer-page';
+import { formatIbanInput, titleValidator } from '../../shared/validators';
+import { amountErrorText, recipientNameValidator, TransferPage } from './transfer-page';
 
 resetMockBank();
 const [PERSONAL, SAVINGS, BLOCKED] = mockAccounts().map((account) => ({ ...account }));
@@ -476,6 +471,9 @@ describe('TransferPage', () => {
       await fillRecipient('   ');
       await toConfirm();
       expect(text()).toContain('Enter the name of the recipient.');
+      // #291: the focus goes to the field with the error, and it has the asterisk.
+      expect(document.activeElement).toBe(input('recipientName'));
+      expect(input('recipientName').required).toBe(true);
 
       await type('recipientName', 'x'.repeat(141));
       expect(text()).toContain('At most 140 characters.');
