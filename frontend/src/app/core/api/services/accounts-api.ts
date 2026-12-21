@@ -11,6 +11,7 @@ import {
   RenameAccountRequest,
   Uuid,
 } from '../models';
+import { withoutUnset } from '../query-params';
 
 /** Products and accounts: P1, C1–C5. Only HTTP calls, no UI logic. */
 @Injectable({ providedIn: 'root' })
@@ -44,16 +45,4 @@ export class AccountsApi {
       { params: withoutUnset(query) },
     );
   }
-}
-
-type QueryValue = string | number | readonly string[];
-
-/** Leaves out params that aren't set (or an empty type list), so the backend uses its defaults. */
-function withoutUnset(query: AccountHistoryQuery): Record<string, QueryValue> {
-  return Object.fromEntries(
-    Object.entries(query).filter(
-      (entry): entry is [string, QueryValue] =>
-        entry[1] !== undefined && !(Array.isArray(entry[1]) && entry[1].length === 0),
-    ),
-  );
 }
