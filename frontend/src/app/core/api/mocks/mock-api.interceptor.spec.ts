@@ -7,9 +7,10 @@ import {
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom, Observable } from 'rxjs';
-import { AdminAccountDto, AdminTransactionDto, ProblemDetail } from '../models';
+import { AdminAccountDto, AdminTransactionDto, PageResponse, ProblemDetail } from '../models';
 import { MOCK_DELAY_MS, mockApiInterceptor } from './mock-api.interceptor';
 import { resetMocks } from './mock-routes';
+import { mockIban } from './transactions.mocks';
 
 const API = '/api/v1';
 const AUTH = { headers: { Authorization: 'Bearer any-token' } };
@@ -149,6 +150,57 @@ describe('mockApiInterceptor', () => {
       [{ iban: 'PL61109010140000071219812874', amount: '1.00' }, 'RESOURCE_NOT_FOUND'],
     ])('withdrawal %o → %s', async (body, expected) => {
       expect(code((await cash('withdrawals', body)).error)).toBe(expected);
+    });
+  });
+  describe('D10 transaction search', () => {
+    const find = (params: Record<string, string | string[]> = {}) =>
+      send(
+        http.get<PageResponse<AdminTransactionDto>>(`${API}/admin/transactions`, {
+          ...AUTH,
+          params,
+        }),
+      );
+
+    it('makes valid IBANs', () => {
+      expect(mockIban('1000000000000001')).toBe('PL45999000121000000000000001');
+      expect(mockIban('9000000000000001')).toBe('PL25999000129000000000000001');
+    });
+
+    it('gives pages, newest first, without entries', async () => {
+      const { body } = await find({ size: '15', page: '1' });
+      expect(body).toMatchObject({ page: 1, size: 15, totalElements: 40, totalPages: 3 });
+      expect(body!.content).toHaveLength(15);
+      const times = body!.content.map((t) => t.createdAt);
+      expect([...times].sort().reverse()).toEqual(times);
+      expect(body!.content.every((t) => t.entries.length === 0)).toBe(true);
+    });
+
+    it('filters by type, channel and IBAN', async () => {
+      const { body } = await find({ type: ['CASH_DEPOSIT', 'TAX'], channel: 'ATM' });
+      expect(body!.content.every((t) => t.type === 'CASH_DEPOSIT' && t.channel === 'ATM')).toBe(
+        true,
+      );
+
+      const iban = 'PL18999000121000000000000002';
+      const byIban = await find({ iban, size: '100' });
+      expect(byIban.body!.totalElements).toBeGreaterThan(0);
+      expect(
+        byIban.body!.content.every((t) => t.sender.iban === iban || t.recipient.iban === iban),
+      ).toBe(true);
+    });
+
+    it('a branch deposit shows up first, found by its reference', async () => {
+      const deposit = await send(
+        http.post<AdminTransactionDto>(
+          `${API}/admin/branch/deposits`,
+          { iban: 'PL45999000121000000000000001', amount: '10.00' },
+          { headers: { ...AUTH.headers, 'Idempotency-Key': 'k' } },
+        ),
+      );
+      const reference = deposit.body!.reference;
+      expect((await find()).body!.content[0].reference).toBe(reference);
+      const { body } = await find({ reference: reference.toLowerCase() });
+      expect(body!.content.map((t) => t.id)).toEqual([deposit.body!.id]);
     });
   });
 });
