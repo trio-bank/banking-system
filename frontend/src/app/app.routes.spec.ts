@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter, Router } from '@angular/router';
+import { provideRouter, Router, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from './app.routes';
 import { CurrentUserDto } from './core/api/models';
@@ -16,7 +16,12 @@ describe('app routes', () => {
   beforeEach(async () => {
     sessionStorage.clear();
     TestBed.configureTestingModule({
-      providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        // Like app.config: route params come in as component inputs.
+        provideRouter(routes, withComponentInputBinding()),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
     });
     harness = await RouterTestingHarness.create();
   });
@@ -98,10 +103,13 @@ describe('app routes', () => {
       expect(harness.routeNativeElement?.querySelector('app-atm-page')).not.toBeNull();
     });
 
-    it.each(['/admin', '/login', '/register'])('cannot open %s', async (path) => {
-      await harness.navigateByUrl(path);
-      expect(url()).toBe('/app/dashboard');
-    });
+    it.each(['/admin', '/admin/ledger', '/admin/customers/42', '/login', '/register'])(
+      'cannot open %s',
+      async (path) => {
+        await harness.navigateByUrl(path);
+        expect(url()).toBe('/app/dashboard');
+      },
+    );
 
     it('TC-11 cannot open /app after logout', async () => {
       store().clear();
@@ -128,6 +136,29 @@ describe('app routes', () => {
       await harness.navigateByUrl('/admin');
       expect(url()).toBe('/admin/customers');
       expect(harness.routeNativeElement?.querySelector('app-customer-search-page')).not.toBeNull();
+    });
+
+    it('/admin/customers/:id opens the customer details', async () => {
+      await harness.navigateByUrl('/admin/customers/42');
+      expect(harness.routeNativeElement?.querySelector('app-customer-details-page')).not.toBeNull();
+    });
+
+    it('/admin/transactions/:id opens the transaction details', async () => {
+      await harness.navigateByUrl('/admin/transactions/7');
+      expect(
+        harness.routeNativeElement?.querySelector('app-transaction-details-page'),
+      ).not.toBeNull();
+    });
+
+    it.each([
+      ['/admin/transactions', 'Transactions'],
+      ['/admin/branch', 'Branch cash'],
+      ['/admin/audit', 'Audit log'],
+      ['/admin/ledger', 'Ledger'],
+    ])('%s opens its page', async (path, title) => {
+      await harness.navigateByUrl(path);
+      expect(url()).toBe(path);
+      expect(heading()).toBe(title);
     });
 
     it.each(['/app', '/login'])('cannot open %s', async (path) => {

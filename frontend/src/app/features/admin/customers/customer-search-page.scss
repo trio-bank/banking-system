@@ -1,0 +1,77 @@
+h1 {
+  margin-bottom: 16px;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start; // the hint under Search must not stretch the status field
+  gap: 12px;
+  margin-bottom: 4px; // the rest is the room kept for the hint
+
+  .query {
+    flex: 1 1 320px;
+  }
+
+  // Has no room kept for a hint, so when it wraps to its own line it needs its own gap.
+  .status {
+    flex: 0 1 220px;
+    margin-bottom: 16px;
+  }
+}
+
+.customers {
+  min-width: 640px;
+
+  .mat-mdc-row {
+    position: relative;
+
+    &:hover {
+      background: var(--tb-background);
+    }
+  }
+}
+
+.number {
+  white-space: nowrap;
+}
+
+.email {
+  color: var(--tb-muted);
+}
+
+@media (max-width: 599.98px) {
+  .filters .status {
+    flex-basis: 100%;
+  }
+}
+
+// Cards, like the shared rule in admin-page.scss.
+@media (max-width: 719.98px) {
+  // Name and status, the email under them, the customer number last.
+  .customers .mat-mdc-row {
+    grid-template-areas:
+      'name userStatus'
+      'email email'
+      'customerNumber customerNumber';
+  }
+
+  .mat-column-name {
+    grid-area: name;
+  }
+
+  .mat-column-userStatus {
+    grid-area: userStatus;
+  }
+
+  .mat-column-email {
+    grid-area: email;
+    overflow-wrap: anywhere;
+  }
+
+  .mat-column-customerNumber {
+    grid-area: customerNumber;
+    color: var(--tb-muted);
+    font: var(--mat-sys-body-small);
+  }
+}

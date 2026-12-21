@@ -104,6 +104,15 @@ public class Account extends BaseEntity {
     }
 
     /**
+     * Adds one day of interest and remembers the day, so the same day is never counted twice.
+     * The interest job works out the amount and checks the status and the day first.
+     */
+    public void accrueInterest(BigDecimal amount, LocalDate day) {
+        accruedInterest = accruedInterest.add(amount);
+        lastAccrualDate = day;
+    }
+
+    /**
      * Takes money out. Only the ledger calls this, together with writing the ledger entries,
      * so the balance always matches the entries. The ledger also checks that a customer account has enough money.
      */

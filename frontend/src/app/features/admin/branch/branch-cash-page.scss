@@ -1,0 +1,135 @@
+// Same three steps as the ATM, in the dense admin style (admin-page.scss comes first).
+
+.title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+// Two equal halves, so the width doesn't jump when the check mark moves to the other side.
+// The chosen one is brand yellow, bold and has the check: clear without relying on color only.
+.mat-button-toggle-group.kind-toggle {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  width: 300px;
+  padding: 4px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--tb-chip);
+
+  --mat-button-toggle-shape: 999px;
+  --mat-button-toggle-height: 40px;
+  --mat-button-toggle-divider-color: transparent;
+  --mat-button-toggle-background-color: transparent;
+  --mat-button-toggle-text-color: var(--tb-muted);
+  --mat-button-toggle-selected-state-background-color: var(--tb-brand);
+  --mat-button-toggle-selected-state-text-color: var(--tb-on-brand);
+  --mat-pseudo-checkbox-minimal-selected-checkmark-color: var(--tb-on-brand);
+
+  // The ripple and focus layers are squares, keep them inside the pill.
+  .mat-button-toggle {
+    overflow: hidden;
+    border-radius: 999px;
+  }
+
+  .mat-button-toggle-checked {
+    font-weight: 700;
+  }
+
+  @media (max-width: 599.98px) {
+    width: 100%;
+  }
+}
+
+.step {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 560px;
+  padding: 20px;
+}
+
+.rows {
+  margin: 0;
+
+  > div {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 2px 16px;
+    padding: 10px 0;
+    border-top: 1px solid var(--tb-line);
+  }
+
+  dt {
+    color: var(--tb-muted);
+  }
+
+  dd {
+    margin: 0;
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+}
+
+.amount {
+  font-weight: 700;
+}
+
+.result {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 8px;
+
+  h2 {
+    margin: 0;
+  }
+}
+
+.done-icon {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--tb-brand);
+  color: var(--tb-on-brand);
+}
+
+.big {
+  margin: 0;
+  font: var(--mat-sys-headline-medium);
+  font-weight: 700;
+}
+
+.incoming {
+  color: var(--tb-income);
+}
+
+.banner {
+  padding: 8px 16px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+
+  > * {
+    min-width: 140px;
+  }
+}
+
+// Phone: full-width buttons for the thumb, the main one on top.
+@media (max-width: 599.98px) {
+  .actions {
+    flex-direction: column;
+  }
+}

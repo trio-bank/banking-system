@@ -51,3 +51,6 @@ export type TransactionType =
 export type TransactionStatus = 'PENDING' | 'COMPLETED' | 'REJECTED' | 'CANCELLED';
 export type Channel = 'WEB' | 'ATM' | 'BRANCH' | 'SYSTEM' | (string & {});
 export type Direction = 'INCOMING' | 'OUTGOING';
+export type EntryDirection = 'DEBIT' | 'CREDIT';
+export type SystemAccountCode =
+  'BANK_CASH' | 'BANK_INTEREST_EXPENSE' | 'BANK_TAX_LIABILITY' | 'BANK_FEE_INCOME';

@@ -18,8 +18,14 @@
       [disabled]="step() !== 'form'"
       (change)="setMode($event.value)"
     >
-      <mat-button-toggle value="other">To someone else</mat-button-toggle>
-      <mat-button-toggle value="own">To my account</mat-button-toggle>
+      <!-- Shorter on a phone: the full text didn't fit half the screen with the check (#291).
+           display: none also hides the other one from screen readers. -->
+      <mat-button-toggle value="other">
+        <span class="wide">To someone else</span><span class="narrow">Someone else</span>
+      </mat-button-toggle>
+      <mat-button-toggle value="own">
+        <span class="wide">To my account</span><span class="narrow">My account</span>
+      </mat-button-toggle>
     </mat-button-toggle-group>
   </div>
 </app-page-hero>
@@ -136,7 +142,9 @@
                   <span class="label" id="to-label">To</span>
                   <mat-form-field appearance="outline" subscriptSizing="dynamic">
                     <mat-label>Recipient name</mat-label>
-                    <input matInput formControlName="recipientName" autocomplete="name" />
+                    <!-- required: only for the asterisk, like the other fields; the rule itself is
+                         recipientNameValidator (BR-17). -->
+                    <input matInput formControlName="recipientName" autocomplete="name" required />
                     <mat-hint align="end">{{ nameLength() }} / {{ nameMax }}</mat-hint>
                     <mat-error>{{ nameError() }}</mat-error>
                   </mat-form-field>
@@ -159,21 +167,18 @@
                 </div>
               }
 
-              <div class="group">
-                <span class="label" id="amount-label">Amount</span>
-                <mat-form-field appearance="outline" class="amount-field" subscriptSizing="dynamic">
-                  <input
-                    #focusTarget
-                    matInput
-                    formControlName="amount"
-                    inputmode="decimal"
-                    autocomplete="off"
-                    aria-labelledby="amount-label"
-                  />
-                  <span matTextSuffix class="suffix">zł</span>
-                  <mat-error>{{ amountError() }}</mat-error>
-                </mat-form-field>
-              </div>
+              <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label>Amount</mat-label>
+                <input
+                  #focusTarget
+                  matInput
+                  formControlName="amount"
+                  inputmode="decimal"
+                  autocomplete="off"
+                />
+                <span matTextSuffix class="suffix">zł</span>
+                <mat-error>{{ amountError() }}</mat-error>
+              </mat-form-field>
 
               <mat-form-field appearance="outline" subscriptSizing="dynamic">
                 <mat-label>Title (optional)</mat-label>

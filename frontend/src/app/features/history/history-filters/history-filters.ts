@@ -1,11 +1,9 @@
-import { formatDate } from '@angular/common';
 import {
   Component,
   computed,
   DestroyRef,
   effect,
   inject,
-  Injectable,
   input,
   output,
   signal,
@@ -15,12 +13,6 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
-import {
-  DateAdapter,
-  MAT_DATE_FORMATS,
-  NativeDateAdapter,
-  provideNativeDateAdapter,
-} from '@angular/material/core';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIcon } from '@angular/material/icon';
@@ -34,6 +26,7 @@ import {
   IsoDate,
   TransactionType,
 } from '../../../core/api/models';
+import { isoDay, provideDayFirstDates } from '../../../shared/dates/day-first-dates';
 import { ENUM_LABELS } from '../../../shared/pipes';
 
 /** What the user picked. Empty values = no filter. */
@@ -88,24 +81,6 @@ function toFilters(v: FormValue): HistoryFilterValue {
   };
 }
 
-/** A picked day → the API's yyyy-MM-dd, in the user's own time zone. */
-const isoDay = (date: Date | null): IsoDate =>
-  date ? formatDate(date, 'yyyy-MM-dd', 'en-US') : '';
-
-/**
- * Dates in the field as dd.MM.yyyy, like everywhere in the app, whatever language the
- * browser has; the calendar itself stays in English like the rest of the UI.
- */
-@Injectable()
-class DayFirstDateAdapter extends NativeDateAdapter {
-  override format(date: Date, displayFormat: object): string {
-    return displayFormat === DAY_FIRST
-      ? formatDate(date, 'dd.MM.yyyy', 'en-US')
-      : super.format(date, displayFormat);
-  }
-}
-const DAY_FIRST = { dayFirst: true };
-
 /**
  * Filters above the account history (US-12): direction always visible, the period and the
  * types behind "Filters" so they don't take the whole phone screen.
@@ -122,23 +97,7 @@ const DAY_FIRST = { dayFirst: true };
     MatSelectModule,
     ReactiveFormsModule,
   ],
-  // Here, not in app.config: only this lazy page needs the calendar.
-  providers: [
-    provideNativeDateAdapter(),
-    { provide: DateAdapter, useClass: DayFirstDateAdapter },
-    {
-      provide: MAT_DATE_FORMATS,
-      useValue: {
-        parse: { dateInput: null },
-        display: {
-          dateInput: DAY_FIRST,
-          monthYearLabel: { year: 'numeric', month: 'short' },
-          dateA11yLabel: { year: 'numeric', month: 'long', day: 'numeric' },
-          monthYearA11yLabel: { year: 'numeric', month: 'long' },
-        },
-      },
-    },
-  ],
+  providers: [provideDayFirstDates()],
   templateUrl: './history-filters.html',
   styleUrl: './history-filters.scss',
 })

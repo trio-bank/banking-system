@@ -1,0 +1,203 @@
+// Shared details layout (back link, title, cards, rows) is in ../admin-details.scss.
+
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+
+  h2 {
+    margin: 0;
+  }
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+}
+
+// Status buttons in the Login card and the accounts table: small, Block in red.
+.actions button,
+.small-button {
+  --mat-button-outlined-container-height: 32px;
+
+  &.danger {
+    --mat-button-outlined-label-text-color: var(--mat-sys-error);
+    --mat-button-outlined-outline-color: var(--mat-sys-error);
+  }
+}
+
+// Empty until a status change; then a short success line above the title.
+.notice {
+  margin: 0;
+
+  &:not(:empty) {
+    margin-bottom: 12px;
+    padding: 8px 12px;
+    border-left: 4px solid var(--tb-income);
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--tb-income) 14%, transparent);
+  }
+
+  &.blocked:not(:empty) {
+    border-left-color: var(--mat-sys-error);
+    background: var(--mat-sys-error-container);
+    color: var(--mat-sys-on-error-container);
+  }
+}
+
+// A reason can be long and even one long word: it wraps anywhere, and in the accounts
+// table it stops after two lines (the whole text is in the tooltip).
+.reason {
+  overflow-wrap: anywhere;
+}
+
+.mat-column-status .reason {
+  display: -webkit-box;
+  max-width: 220px;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.warn {
+  color: var(--mat-sys-error);
+  font-weight: 600;
+}
+
+.accounts {
+  .mat-mdc-table {
+    min-width: 760px;
+  }
+
+  // The table goes edge to edge inside the card.
+  .scroll {
+    margin: 0 -20px -16px;
+  }
+
+  .mat-mdc-cell,
+  .mat-mdc-header-cell {
+    &:first-child {
+      padding-left: 20px;
+    }
+  }
+}
+
+.account-name {
+  display: block;
+  max-width: 260px;
+  overflow: hidden;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.small {
+  display: block;
+  font: var(--mat-sys-body-small);
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.right {
+  text-align: right;
+}
+
+.empty {
+  h1 {
+    margin-bottom: 8px;
+  }
+}
+
+@media (max-width: 599.98px) {
+  .accounts .scroll {
+    margin: 0 -16px -12px;
+  }
+}
+
+// Account cards (< 720px), like the shared rule in admin-page.scss.
+@media (max-width: 719.98px) {
+  // The desktop width and first-column padding would beat the shared card style.
+  .accounts .mat-mdc-table {
+    min-width: 0;
+  }
+
+  .accounts .mat-mdc-cell:first-child {
+    padding-left: 0;
+  }
+
+  // Name and status, the IBAN under them, type and balance at the bottom.
+  .accounts .mat-mdc-row {
+    padding-inline: 20px; // in line with the card's own padding
+    grid-template-areas:
+      'name status'
+      'iban iban'
+      'reason reason'
+      'type balance'
+      'actions actions';
+  }
+
+  .mat-column-name {
+    grid-area: name;
+    min-width: 0;
+  }
+
+  // A card has room for the whole name on two or three lines.
+  .account-name {
+    max-width: none;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  // The cell's own box goes away, so the chip and the reason get rows of their own.
+  .mat-mdc-cell.mat-column-status {
+    display: contents;
+  }
+
+  .mat-column-status .status-chip {
+    grid-area: status;
+    justify-self: end;
+  }
+
+  // contain: its long text must not widen the status column and squeeze the name.
+  .mat-column-status .reason {
+    grid-area: reason;
+    max-width: none;
+    contain: inline-size;
+  }
+
+  .mat-column-iban {
+    grid-area: iban;
+    color: var(--tb-muted);
+  }
+
+  .mat-column-type {
+    grid-area: type;
+    color: var(--tb-muted);
+  }
+
+  .mat-mdc-cell.mat-column-balance {
+    grid-area: balance;
+    font-weight: 700;
+    text-align: right;
+  }
+
+  .mat-column-actions {
+    grid-area: actions;
+  }
+
+  // An empty cell (closed account) takes no room.
+  .mat-mdc-cell.mat-column-actions:empty {
+    display: none;
+  }
+}
+
+@media (max-width: 599.98px) {
+  .accounts .mat-mdc-row {
+    padding-inline: 16px;
+  }
+}

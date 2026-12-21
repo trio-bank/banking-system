@@ -1,0 +1,127 @@
+// Back link, title, cards and rows come from ../admin-details.scss.
+
+.amount {
+  font-weight: 700;
+}
+
+.number {
+  white-space: nowrap;
+}
+
+// The IBAN on its own line under the name.
+.iban {
+  display: block;
+  font: var(--mat-sys-body-small);
+}
+
+// Marks the bank's own accounts (Bank cash, Interest expense…) next to the name.
+.system {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--tb-chip);
+  font: var(--mat-sys-label-small);
+  vertical-align: middle;
+}
+
+.entries {
+  .mat-mdc-table {
+    min-width: 560px;
+  }
+
+  // The table goes edge to edge inside the card.
+  .scroll {
+    margin: 0 -20px -16px;
+  }
+
+  .mat-mdc-header-cell:first-child,
+  .mat-mdc-cell:first-child {
+    padding-left: 20px;
+  }
+
+  .mat-mdc-header-cell:last-child,
+  .mat-mdc-cell:last-child {
+    padding-right: 20px;
+  }
+}
+
+.entry-name {
+  font-weight: 600;
+}
+
+.right {
+  text-align: right;
+}
+
+@media (max-width: 599.98px) {
+  .entries .scroll {
+    margin: 0 -16px -12px;
+  }
+}
+
+// Desktop vs phone parts of a cell. display: none also hides them from screen readers.
+.phone-only {
+  display: none;
+}
+
+// Entries on the phone (< 720px), like a bank statement: name and signed amount on top,
+// IBAN · direction and the balance after in small text under them.
+@media (max-width: 719.98px) {
+  .phone-only {
+    display: inline;
+  }
+
+  .desktop-only,
+  .mat-column-direction {
+    display: none !important; // the shared card rule sets display: block on cells
+  }
+
+  .entries .mat-mdc-table {
+    min-width: 0;
+  }
+
+  .entries .mat-mdc-row {
+    padding-inline: 20px;
+    gap: 2px 12px;
+    grid-template-areas:
+      'account amount'
+      'account balanceAfter';
+  }
+
+  .entries .mat-mdc-cell:first-child {
+    padding-left: 0;
+  }
+
+  .entries .mat-mdc-cell:last-child {
+    padding-right: 0;
+  }
+
+  .mat-column-account {
+    grid-area: account;
+    min-width: 0;
+  }
+
+  // Short IBAN and the direction on one line, never split.
+  .iban {
+    white-space: nowrap;
+  }
+
+  .mat-column-amount {
+    grid-area: amount;
+    justify-self: end;
+    font-weight: 700;
+  }
+
+  .mat-column-balanceAfter {
+    grid-area: balanceAfter;
+    justify-self: end;
+    color: var(--tb-muted);
+    font: var(--mat-sys-body-small);
+
+    // The header row is hidden on the phone, so the number gets its word.
+    &::before {
+      content: 'balance ';
+    }
+  }
+}

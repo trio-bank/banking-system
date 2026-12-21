@@ -95,6 +95,50 @@ export const routes: Routes = [
             (m) => m.CustomerSearchPage,
           ),
       },
+      {
+        path: 'customers/:customerId',
+        title: 'Customer · Trio Bank',
+        loadComponent: () =>
+          import('./features/admin/customers/customer-details-page').then(
+            (m) => m.CustomerDetailsPage,
+          ),
+      },
+      {
+        path: 'transactions',
+        title: 'Transactions · Trio Bank',
+        loadComponent: () =>
+          import('./features/admin/transactions/transaction-search-page').then(
+            (m) => m.TransactionSearchPage,
+          ),
+      },
+      {
+        path: 'transactions/:transactionId',
+        title: 'Transaction · Trio Bank',
+        loadComponent: () =>
+          import('./features/admin/transactions/transaction-details-page').then(
+            (m) => m.TransactionDetailsPage,
+          ),
+      },
+      {
+        path: 'branch',
+        title: 'Branch cash · Trio Bank',
+        loadComponent: () =>
+          import('./features/admin/branch/branch-cash-page').then((m) => m.BranchCashPage),
+      },
+      {
+        path: 'audit',
+        title: 'Audit log · Trio Bank',
+        loadComponent: () =>
+          import('./features/admin/audit/audit-log-page').then((m) => m.AuditLogPage),
+      },
+      {
+        path: 'ledger',
+        title: 'Ledger · Trio Bank',
+        loadComponent: () =>
+          import('./features/admin/ledger/ledger-integrity-page').then(
+            (m) => m.LedgerIntegrityPage,
+          ),
+      },
     ],
   },
   {

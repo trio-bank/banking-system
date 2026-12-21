@@ -1,0 +1,270 @@
+// Shared by the admin pages (dense style, docs/07 §13 and ADR-0015). Each page lists this file
+// first in styleUrls, then its own.
+
+h1 {
+  margin: 0;
+  font: var(--mat-sys-headline-small);
+}
+
+h2 {
+  margin: 0 0 12px;
+  font: var(--mat-sys-title-medium);
+  font-weight: 700;
+}
+
+.card {
+  border-radius: 16px;
+  background: var(--tb-surface);
+  border: 1px solid var(--tb-line);
+}
+
+.muted {
+  color: var(--tb-muted);
+}
+
+.number {
+  font-variant-numeric: tabular-nums;
+}
+
+// Read by screen readers, not shown.
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+// The label is always there, so the color is only a hint.
+.status-chip {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--tb-chip);
+  font: var(--mat-sys-label-medium);
+  white-space: nowrap;
+
+  // Green tint with the normal text color: green text on it would drop below 4.5:1.
+  &[data-status='ACTIVE'],
+  &[data-status='COMPLETED'] {
+    background: color-mix(in srgb, var(--tb-income) 22%, transparent);
+    color: var(--tb-ink);
+  }
+
+  &[data-status='BLOCKED'],
+  &[data-status='LOCKED'],
+  &[data-status='REJECTED'],
+  &[data-status='CANCELLED'] {
+    background: var(--mat-sys-error-container);
+    color: var(--mat-sys-on-error-container);
+  }
+}
+
+.banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 8px 8px 16px;
+  border-left: 4px solid var(--mat-sys-error);
+  border-radius: 4px;
+  background: var(--mat-sys-error-container);
+  color: var(--mat-sys-on-error-container);
+}
+
+.empty {
+  padding: 32px 16px;
+  text-align: center;
+
+  p {
+    margin: 0 0 8px;
+    color: var(--tb-muted);
+  }
+}
+
+// Tables scroll sideways on narrow screens instead of squeezing the columns.
+.scroll {
+  overflow-x: auto;
+}
+
+.mat-mdc-table {
+  width: 100%;
+  background: transparent;
+  --mat-table-row-item-container-height: 44px;
+}
+
+// Phones and small tablets (< 720px): a table with .cards-on-phone turns every row into a small card. Each page places
+// the cells with grid-template-areas on .mat-mdc-row (area names = column names).
+// thead/tbody are made by mat-table, not by our template, so they need ::ng-deep.
+@media (max-width: 719.98px) {
+  .mat-mdc-table.cards-on-phone {
+    display: block;
+    min-width: 0;
+
+    ::ng-deep thead {
+      display: none;
+    }
+
+    ::ng-deep tbody {
+      display: block;
+    }
+
+    .mat-mdc-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 4px 12px;
+      align-items: center;
+      height: auto;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--tb-line);
+
+      &:last-child {
+        border-bottom: 0;
+      }
+    }
+
+    .mat-mdc-cell {
+      display: block;
+      padding: 0;
+      border: 0;
+      min-height: 0;
+      text-align: left;
+    }
+  }
+}
+
+// ---- Search pages (customers, transactions): table card with a footer ----
+
+.table-card {
+  overflow: hidden;
+  transition: opacity 150ms ease;
+
+  &.busy {
+    opacity: 0.6;
+  }
+}
+
+.row-link {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  &:focus-visible {
+    outline: none;
+
+    &::after {
+      outline: 2px solid var(--tb-ink);
+      outline-offset: -2px;
+    }
+  }
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-left: 16px;
+  min-height: 48px;
+  border-top: 1px solid var(--tb-line);
+
+  .mat-mdc-paginator {
+    background: transparent;
+  }
+
+  // At 360px "40 transactions" and "1 – 20 of 40" broke into two lines each (#291).
+  .count,
+  ::ng-deep .mat-mdc-paginator-range-label {
+    white-space: nowrap;
+  }
+
+  @media (max-width: 599.98px) {
+    ::ng-deep .mat-mdc-paginator-range-label {
+      margin: 0 4px;
+    }
+  }
+}
+
+.count {
+  color: var(--tb-muted);
+  font: var(--mat-sys-body-small);
+}
+
+.row-skeleton {
+  height: 20px;
+  margin: 16px;
+}
+
+// ---- Search filters (transactions, audit): period field and typed fields ----
+
+// The small clear button from the history filters: Material's 48px one left too little room
+// for the dates next to the calendar icon.
+.field-button {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--tb-muted);
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--tb-ink);
+  }
+}
+
+// The calendar button the same 36px size (Material sets size and padding from this one variable).
+.period .mat-datepicker-toggle {
+  --mat-icon-button-state-layer-size: 36px;
+}
+
+.hint-error {
+  color: var(--mat-sys-error);
+}
+
+// Title row of a search page or the ledger: the title, and a button on the right.
+// The min height keeps the page from moving when the button shows up.
+.search-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  min-height: 40px;
+  margin-bottom: 16px;
+
+  h1 {
+    margin: 0;
+  }
+
+  // Clear filters, Check again: small buttons next to the title.
+  > button {
+    --mat-button-outlined-container-height: 36px;
+  }
+}
+
+// The period always fits on one line: dates, clear and calendar side by side.
+.filters .period {
+  flex: 0 0 300px;
+  margin-bottom: 4px;
+
+  // Material's suffix box is inside mat-form-field, so only ::ng-deep reaches it.
+  ::ng-deep .mat-mdc-form-field-icon-suffix {
+    display: flex;
+    align-items: center;
+  }
+
+  @media (max-width: 599.98px) {
+    flex-basis: 100%;
+  }
+}

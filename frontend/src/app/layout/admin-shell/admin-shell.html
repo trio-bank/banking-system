@@ -4,7 +4,26 @@
     Trio Bank
   </a>
   <span class="badge">Admin</span>
-  <app-logout-button class="toolbar-end" />
+
+  <nav class="links" aria-label="Admin">
+    @for (item of nav; track item.link) {
+      @let active = isActive(item);
+      <a
+        [routerLink]="item.link"
+        [class.active]="active"
+        [attr.aria-current]="active ? 'page' : null"
+        [title]="item.label"
+      >
+        <mat-icon [class.filled]="active" aria-hidden="true">{{ item.icon }}</mat-icon>
+        <span class="label">{{ item.label }}</span>
+      </a>
+    }
+  </nav>
+
+  <div class="toolbar-end">
+    <app-theme-toggle />
+    <app-logout-button />
+  </div>
 </mat-toolbar>
 <main class="shell-content">
   <router-outlet />
