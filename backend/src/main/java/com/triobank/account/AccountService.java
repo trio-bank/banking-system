@@ -242,7 +242,15 @@ public class AccountService {
     }
 
     /**
-     * Loads and locks one account until the end of the transaction, for the interest job.
+     * Ids of the savings accounts the monthly capitalization should look at.
+     */
+    @Transactional(readOnly = true)
+    public List<UUID> listIdsForCapitalization() {
+        return accounts.findIdsForCapitalization();
+    }
+
+    /**
+     * Loads and locks one account until the end of the transaction, for the interest jobs.
      * The lock keeps a transfer from changing the balance while interest is worked out,
      * and keeps two runs for the same day from both counting it.
      *
@@ -250,6 +258,7 @@ public class AccountService {
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public Account getForAccrual(UUID accountId) {
+        entityManager.flush();
         accounts.lockForUpdate(List.of(accountId));
         return loadLocked(accountId);
     }
@@ -262,6 +271,7 @@ public class AccountService {
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public PostingAccounts getForPosting(UUID sourceAccountId, UUID targetAccountId) {
+        entityManager.flush();
         accounts.lockForUpdate(List.of(sourceAccountId, targetAccountId));
         return new PostingAccounts(loadLocked(sourceAccountId), loadLocked(targetAccountId));
     }
@@ -269,7 +279,8 @@ public class AccountService {
     /**
      * The caller may have read the account earlier in this transaction (to check the owner, for example).
      * Hibernate then gives back that object with the balance from before the lock, so it is read again
-     * here. The row is already locked, so nobody can change it until we commit.
+     * here. The row is already locked, so nobody can change it until we commit. Changes made earlier in
+     * the same transaction (a first posting, say) are flushed before the lock, so the refresh keeps them.
      */
     private Account loadLocked(UUID id) {
         Account account = entityManager.find(Account.class, id);
