@@ -69,6 +69,10 @@ public interface AccountRepository extends JpaRepository<Account, UUID> {
             where a.id = :accountId and a.category = com.triobank.account.AccountCategory.CUSTOMER""")
     Optional<Account> findCustomerAccount(@Param("accountId") UUID accountId);
 
+    /** Id of any account with this IBAN, the bank's own accounts included. */
+    @Query("select a.id from Account a where a.iban = :iban")
+    Optional<UUID> findIdByIban(@Param("iban") String iban);
+
     /**
      * How many accounts of the product the customer has that are not closed. Blocked accounts count too.
      */
