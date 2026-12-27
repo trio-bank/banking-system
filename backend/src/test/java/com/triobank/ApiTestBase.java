@@ -21,7 +21,7 @@ public abstract class ApiTestBase extends AbstractIntegrationTest {
         api = new BankApi(mockMvc, data);
     }
 
-    /** The API can't block or close an account yet (admin comes later), so tests change the status directly. */
+    /** Sets the account status in the database, so tests of other features don't need an admin. */
     protected void setAccountStatus(UUID accountId, String status) {
         jdbc.update("UPDATE accounts SET status = ? WHERE id = ?", status, accountId);
     }
