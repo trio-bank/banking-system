@@ -62,6 +62,14 @@ public interface AccountRepository extends JpaRepository<Account, UUID> {
     Optional<Account> findOfCustomerByIban(@Param("iban") String iban);
 
     /**
+     * A customer account by id, whoever owns it, with its product and owner. Empty for the bank's own accounts.
+     */
+    @Query("""
+            select a from Account a join fetch a.product join fetch a.customer
+            where a.id = :accountId and a.category = com.triobank.account.AccountCategory.CUSTOMER""")
+    Optional<Account> findCustomerAccount(@Param("accountId") UUID accountId);
+
+    /**
      * How many accounts of the product the customer has that are not closed. Blocked accounts count too.
      */
     @Query("""

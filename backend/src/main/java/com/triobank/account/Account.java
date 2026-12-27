@@ -1,5 +1,7 @@
 package com.triobank.account;
 
+import com.triobank.common.error.ApiException;
+import com.triobank.common.error.ErrorCode;
 import com.triobank.common.money.MoneyConstants;
 import com.triobank.common.persistence.BaseEntity;
 import com.triobank.customer.Customer;
@@ -101,6 +103,38 @@ public class Account extends BaseEntity {
     /** Gives the account a new name. The caller checks the account status and the name itself. */
     public void rename(String newName) {
         name = newName;
+    }
+
+    /**
+     * Blocks the account by an admin.
+     *
+     * @throws ApiException INVALID_STATE_TRANSITION if the account is not active
+     */
+    void block(String reason) {
+        if (status != AccountStatus.ACTIVE) {
+            throw invalidTransition("block");
+        }
+        status = AccountStatus.BLOCKED;
+        statusReason = reason;
+    }
+
+    /**
+     * Makes a blocked account usable again.
+     *
+     * @param reason replaces the block reason; may be null
+     * @throws ApiException INVALID_STATE_TRANSITION if the account is not blocked
+     */
+    void unblock(String reason) {
+        if (status != AccountStatus.BLOCKED) {
+            throw invalidTransition("unblock");
+        }
+        status = AccountStatus.ACTIVE;
+        statusReason = reason;
+    }
+
+    private ApiException invalidTransition(String action) {
+        return new ApiException(ErrorCode.INVALID_STATE_TRANSITION,
+                "Cannot " + action + " an account with status " + status + ".");
     }
 
     /**
