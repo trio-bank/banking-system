@@ -224,6 +224,16 @@ public class AccountService {
     }
 
     /**
+     * Id of the account with this IBAN, the bank's own accounts included. For admin searches.
+     *
+     * @param iban normalized IBAN, without spaces
+     */
+    @Transactional(readOnly = true)
+    public Optional<UUID> findIdByIban(String iban) {
+        return accounts.findIdByIban(iban);
+    }
+
+    /**
      * Id of one of the bank's own accounts. They are created by the migrations, so a missing one is a bug.
      */
     @Transactional(readOnly = true)
